@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fold Daily — Local Devvit Harness</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 24px;
+        background: #ece7dc;
+        color: #1f2328;
+        font-family: system-ui, -apple-system, sans-serif;
+      }
+      .wrap {
+        max-width: 1024px;
+        margin: 0 auto;
+        display: grid;
+        gap: 24px;
+        grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+        align-items: start;
+      }
+      .card {
+        background: #ffffff;
+        border: 1px solid #d7cfbf;
+        border-radius: 16px;
+        padding: 16px;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 22px;
+      }
+      h2 {
+        margin: 0 0 12px;
+        font-size: 16px;
+      }
+      iframe {
+        display: block;
+        width: 100%;
+        border: 1px solid #d7cfbf;
+        border-radius: 12px;
+        background: #f6f1e7;
+      }
+      .inline-frame {
+        max-width: 400px;
+        height: 512px;
+      }
+      .expanded-frame {
+        height: 760px;
+      }
+      .links {
+        display: flex;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      a {
+        color: #d9562f;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Fold Daily — Local Devvit Preview &amp; Game Harness</h1>
+    <div class="links">
+      <a href="/preview.html" target="_blank">Open Inline Preview</a>
+      <a href="/game.html" target="_blank">Open Expanded Game</a>
+    </div>
+    <div class="wrap">
+      <section class="card">
+        <h2>Inline Post View (tall ~512px)</h2>
+        <iframe class="inline-frame" src="/preview.html" title="Fold inline preview"></iframe>
+      </section>
+      <section class="card">
+        <h2>Expanded Game View</h2>
+        <iframe class="expanded-frame" src="/game.html" title="Fold expanded game"></iframe>
+      </section>
+    </div>
+  </body>
+</html>

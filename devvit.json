@@ -1,0 +1,71 @@
+{
+  "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
+  "name": "fold-paper",
+  "post": {
+    "dir": "dist/client",
+    "entrypoints": {
+      "default": {
+        "entry": "preview.html",
+        "height": "tall"
+      },
+      "game": {
+        "entry": "game.html"
+      }
+    }
+  },
+  "server": {
+    "dir": "dist/server",
+    "entry": "index.cjs"
+  },
+  "permissions": {
+    "redis": true,
+    "reddit": {
+      "enable": true,
+      "scope": "user",
+      "asUser": [
+        "SUBMIT_COMMENT"
+      ]
+    },
+    "realtime": false,
+    "media": false,
+    "http": {
+      "enable": false,
+      "domains": []
+    }
+  },
+  "scheduler": {
+    "tasks": {
+      "daily-post": {
+        "endpoint": "/internal/cron/daily-post",
+        "cron": "0 0 * * *"
+      }
+    }
+  },
+  "triggers": {
+    "onAppInstall": "/internal/trigger/install"
+  },
+  "menu": {
+    "items": [
+      {
+        "label": "Create today's puzzle post",
+        "description": "Manually create today's daily puzzle post",
+        "forUserType": "moderator",
+        "location": "subreddit",
+        "endpoint": "/internal/menu/create-post"
+      },
+      {
+        "label": "Create practice archive post",
+        "description": "Create a post for practicing past puzzles",
+        "forUserType": "moderator",
+        "location": "subreddit",
+        "endpoint": "/internal/menu/create-archive"
+      }
+    ]
+  },
+  "marketingAssets": {
+    "icon": "assets/icon-1024.png"
+  },
+  "dev": {
+    "subreddit": "fold_paper_dev"
+  }
+}

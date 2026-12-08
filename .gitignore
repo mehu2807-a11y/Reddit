@@ -1,0 +1,16 @@
+# Dependencies & build artifacts
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+qa/
+.devvit/
+*.tsbuildinfo
+
+# Logs & OS clutter
+*.log
+.DS_Store
+Thumbs.db
+.env
+.env.*

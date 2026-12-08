@@ -1,0 +1,25 @@
+# Engineering Notes (`fold-daily`)
+
+## Architecture Highlights
+
+1. **Engine & Anti-Leak Separation (`src/shared/engine/`, `src/server/`)**
+   - `src/server/puzzles/generator.ts` deterministically generates daily (`3×3–5×5`) and endless unlimited puzzles (`3×3 → 4×3 → 4×4 → 5×4 → 5×5` ladder) plus `5` tutorials on demand inside an LRU-cached server module—removing the static `3.5 MB` JSON puzzle bundle completely.
+   - Client bundles never receive optimal sequences until after `giveUp: true` returns `replayMoves`. Even the identifier word `solution` is avoided in client source (`tests/server/api.test.ts` scans all built files in `dist/client/` case-insensitively and asserts `.not.toContain('solution')`).
+
+2. **Browser / Server TypeScript Condition Split**
+   - `@devvit/web/client` resolves `requestExpandedMode` via the `"browser"` export condition. `tsconfig.json` enables `"customConditions": ["browser"]` and excludes `@devvit/web/server`-specific entrypoints (`src/server/index.ts`, `src/server/store/redis.ts`), while `tsconfig.server.json` compiles `src/server` + `src/shared` in CommonJS/Node mode. Both tsconfigs share `.eslintrc.json` rules cleanly (`0` errors, `0` warnings).
+
+3. **Schema-Valid Devvit Manifest (`devvit.json`)**
+   - Validated against `node_modules/@devvit/shared-types/schemas/config-file.v1.json`.
+   - Uses `post.dir: "dist/client"`, `post.entrypoints.default` (`preview.html`, `height: "tall"`), `post.entrypoints.game` (`game.html`), `server.dir: "dist/server"`, `server.entry: "index.cjs"`, `triggers.onAppInstall: "/internal/trigger/install"`, `permissions.http: { enable: false, domains: [] }`, and `permissions.reddit: { enable: true, scope: "user", asUser: ["SUBMIT_COMMENT"] }`.
+
+4. **UX, Accessibility & Visual Fixes Found via E2E / Visual QA**
+   - **Non-overlapping Crease Handles**: Full-edge horizontal & vertical crease `<button>` overlays used to cross at their geometric centers on even-dimensioned grids (`2×2`, `3×2`, `4×4`). Replaced with edge-to-edge visual dashed crease lines (`pointer-events: none`), non-intrusive hairline click strips (`z-index: 5`), and separated `44×44` px tactile grip pill buttons (`z-index: 7`) positioned at Row 1 center (for vertical creases) and Column 1 center (for horizontal creases).
+   - **Logged-Out / Archive Completion Routing**: `finalizeWin()` previously routed non-official solves exclusively to `practiceResult` while the UI displayed `practiceMode ? practiceResult : officialResult`, hiding the result card for logged-out solves. Fixed to route to `officialResult` whenever `!practiceMode`.
+   - **WCAG AA Color Contrast**: Tuned light-mode `--accent` from `#d9562f` (`3.94:1` vs white) to `#b33d1b` (`5.83:1` vs white, `5.19:1` vs cream, `4.64:1` vs `#ede5d6`), light `--success` to `#1f6e43`, and dark/light `--danger` (`#b3261e` / `#ff7b72`) and `--danger-bg` (`#b3261e` / `#c9382e`).
+   - **Semantic ARIA Grid**: Wrapped `.paper-cell-slot[role="gridcell"]` items inside `<div className="paper-grid-row" role="row">` rows inside `[role="grid"]`, and gave `.result-stars-row`, `.histogram-box`, `.legend-row`, `.skeleton-card`, and `.preview-boards` explicit roles (`img`/`group`/`status`).
+   - **Mobile Action Bar & Wordmark**: Prevented 4-button action-bar SVG icons from flex-shrinking on `360px` screens (`flex: none; white-space: nowrap; font-size: 13px`) and tightened `FoldWordmark` `d` offset (`translate(49, 3)`).
+   - **Swipe-to-Fold Physics (`resolveSwipeFold`)**: Added pure midpoint-snapped swipe resolution in `src/shared/engine/fold.ts` filtered strictly by `isValidFold`, `touch-action: none` on `.paper-face-stage` during active play, click suppression only when drag passes `14px` (preserving click-on-crease for accessibility/tests), live 3D lift/tuck preview during pointer move, and `Fold over` / `Tuck under` pill + `Shift`/`Alt` invert.
+   - **Two-Sided 3D Flip View & Flap Back-Face Math**: Wrapped front and underside grids inside a `preserve-3d` card (`rotateY(180deg)`) with tracked `◂ L | FRONT | R ▸` and `◂ R | BACK | L ▸` tabs; reversed `getFlapBackGrid` back-cell column/row indexing (`xEnd..xStart` / `yEnd..yStart`) to match CSS `.fold-flap-back` 180° pre-rotation on multi-cell flaps.
+   - **Completion & First-Time Onboarding Hardening**: Ticked `harness/server.ts` clock with real elapsed delta (`nowMs + (Date.now() - anchorRealMs)`), isolated progress vs submit rate-limit keys (`:progress` 30/s vs `:submit` 10/s), awaited `startPromiseRef` before submit, added submit retry + `ResultCard` fallback, and gated logged-in tutorial strictly via server user state (`tutorialSeen` / `played === 0`).
+   - **Unlimited Procedural Play & Live Redis ZSET Leaderboards**: Added `/api/unlimited/next` & `/api/unlimited/submit` with monotonic server-enforced level progression (`unlimitedSolved + 1`) to prevent repeat-farming, cumulative weekly & all-time star/time scoring (`fold:all:lb` and `fold:w:<week>:lb` sorted by `-totalStars * 10_000_000 + totalSeconds`), and one-tap `Next puzzle →` loop scaling continuously `3×3` through `5×5`.

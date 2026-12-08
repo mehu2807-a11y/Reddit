@@ -1,0 +1,57 @@
+{
+  "name": "fold-paper",
+  "version": "0.0.0",
+  "description": "Daily Fold puzzle game for Reddit",
+  "license": "BSD-3-Clause",
+  "type": "module",
+  "scripts": {
+    "dev": "npx devvit playtest",
+    "upload": "npx devvit upload",
+    "dev:harness": "tsx harness/server.ts",
+    "build": "npm run build:client && npm run build:server",
+    "build:client": "vite build",
+    "build:server": "vite build --config vite.server.config.ts",
+    "lint": "eslint src tests scripts harness --ext .ts,.tsx",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json",
+    "test": "vitest run --coverage",
+    "test:watch": "vitest",
+    "verify:puzzles": "tsx scripts/verify-puzzles.ts",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "prepare": "husky install"
+  },
+  "dependencies": {
+    "@devvit/public-api": "0.15.7",
+    "@devvit/web": "0.15.7",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.8.4",
+    "@fontsource/fraunces": "^5.2.8",
+    "@fontsource/inter": "^5.2.8",
+    "@playwright/test": "^1.41.0",
+    "@types/node": "^20.10.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@typescript-eslint/eslint-plugin": "^6.19.0",
+    "@typescript-eslint/parser": "^6.19.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "@vitest/coverage-v8": "^1.1.0",
+    "eslint": "^8.56.0",
+    "eslint-plugin-react-hooks": "^4.6.0",
+    "fast-check": "^3.15.0",
+    "husky": "^8.0.3",
+    "prettier": "^3.2.0",
+    "sharp": "^0.35.6",
+    "tsx": "^4.7.0",
+    "typescript": "^5.3.0",
+    "vite": "^5.0.10",
+    "vitest": "^1.1.0"
+  },
+  "engines": {
+    "node": ">=24.18.0"
+  },
+  "private": true
+}

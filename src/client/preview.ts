@@ -1,0 +1,165 @@
+import { requestExpandedMode } from '@devvit/web/client';
+import { formatShortDate } from '../shared/date';
+import type { FoldInitData, PaperGrid } from '../shared/types';
+import './preview.css';
+
+const PALETTE = ['#F26B5B', '#1FA39A', '#F5B700', '#3D4BA8'];
+const PATTERN_STROKES = ['#9E2D20', '#0B5F59', 'none', '#1B2361'];
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function renderGridSvg(grid: PaperGrid, prefix: string): string {
+  const rows = grid.length;
+  const cols = grid[0]?.length ?? 1;
+  const maxDim = Math.max(rows, cols);
+  const cell = Math.floor((80 - (maxDim - 1) * 3) / maxDim);
+  const totalW = cols * cell + (cols - 1) * 3;
+  const totalH = rows * cell + (rows - 1) * 3;
+  const ox = Math.floor((84 - totalW) / 2);
+  const oy = Math.floor((84 - totalH) / 2);
+
+  const rects: string[] = [];
+  for (let y = 0; y < rows; y += 1) {
+    for (let x = 0; x < cols; x += 1) {
+      const color = grid[y][x] ?? 0;
+      const fill = PALETTE[color] ?? PALETTE[0];
+      const rx = ox + x * (cell + 3);
+      const ry = oy + y * (cell + 3);
+      rects.push(
+        `<rect x="${rx}" y="${ry}" width="${cell}" height="${cell}" rx="4" fill="${fill}" stroke="rgba(31,35,40,0.16)" stroke-width="1"/>`,
+      );
+      const pStroke = PATTERN_STROKES[color];
+      if (color === 0) {
+        rects.push(`<circle cx="${rx + cell / 2}" cy="${ry + cell / 2}" r="${Math.max(1.5, cell * 0.14)}" fill="${pStroke}" fill-opacity="0.38"/>`);
+      } else if (color === 1) {
+        rects.push(`<line x1="${rx + 2}" y1="${ry + cell - 2}" x2="${rx + cell - 2}" y2="${ry + 2}" stroke="${pStroke}" stroke-width="2" stroke-opacity="0.36"/>`);
+      } else if (color === 3) {
+        const cx = rx + cell / 2;
+        const top = ry + cell * 0.28;
+        const bot = ry + cell * 0.72;
+        rects.push(`<polygon points="${cx},${top} ${rx + cell * 0.72},${bot} ${rx + cell * 0.28},${bot}" fill="none" stroke="${pStroke}" stroke-width="1.5" stroke-opacity="0.4"/>`);
+      }
+    }
+  }
+
+  return `<svg class="mini-svg" viewBox="0 0 84 84" role="img" aria-label="${escapeHtml(prefix)}">${rects.join('')}</svg>`;
+}
+
+function renderLoading(root: HTMLElement): void {
+  root.innerHTML = `
+    <main class="preview-card">
+      <div class="preview-top"><span class="meta-pill">Fold</span></div>
+      <div class="skeleton" aria-hidden="true"></div>
+      <button type="button" class="play-btn" disabled>Loading…</button>
+    </main>
+  `;
+}
+
+function renderError(root: HTMLElement, onRetry: () => void): void {
+  root.innerHTML = `
+    <main class="preview-card">
+      <p class="preview-copy">Can't reach the game server. Check your connection.</p>
+      <button type="button" class="play-btn" id="fold-retry-btn">Retry</button>
+    </main>
+  `;
+  root.querySelector('#fold-retry-btn')?.addEventListener('click', onRetry);
+}
+
+function renderCard(root: HTMLElement, data: FoldInitData): void {
+  const shortDate = formatShortDate(data.dateISO);
+  const res = data.user.todayResult;
+  const inProg = data.user.inProgress;
+
+  let buttonText = 'Play';
+  if (data.isArchive) buttonText = 'Play archive';
+  else if (res) buttonText = 'See results';
+  else if (inProg && inProg.folds > 0) buttonText = 'Continue';
+
+  let description = 'Fold the paper to match the pattern.';
+  if (res) {
+    const scorePart =
+      res.gaveUp || res.folds === null
+        ? 'DNF'
+        : `${res.folds} ${res.folds === 1 ? 'fold' : 'folds'} (par ${res.par})`;
+    description = `${scorePart} ${res.starString} · Streak ${data.user.streak.current}`;
+  }
+
+  const playedPrefix =
+    data.community.playersToday >= 10
+      ? `${data.community.playersToday.toLocaleString()} played · `
+      : '';
+  const statsLine = `${playedPrefix}par ${data.par}`;
+
+  root.innerHTML = `
+    <main class="preview-card">
+      <div class="preview-top">
+        <svg class="wordmark" viewBox="0 0 116 36" role="img" aria-label="Fold">
+          <text x="2" y="28" font-family="Fraunces, Georgia, serif" font-weight="600" font-size="30" fill="currentColor" letter-spacing="-0.5">Fol</text>
+          <g transform="translate(49, 3)">
+            <path d="M14 2 V25 H6 C2.5 25 0 22.5 0 19 C0 15.5 2.5 13 6 13 H14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <polygon points="14,2 22,9 14,9" fill="var(--accent)"/>
+            <line x1="14" y1="2" x2="14" y2="9" stroke="currentColor" stroke-width="1.2"/>
+          </g>
+        </svg>
+        <span class="meta-pill">#${data.puzzleNumber} · ${escapeHtml(shortDate)}</span>
+        ${data.isArchive ? '<span class="archive-badge">Archive</span>' : ''}
+      </div>
+
+      <div class="preview-boards" role="group" aria-label="Puzzle preview">
+        <div class="mini-wrap">
+          <span class="mini-label">Target</span>
+          ${renderGridSvg(data.puzzle.target, `Target ${data.puzzle.target[0]?.length ?? 1} by ${data.puzzle.target.length}`)}
+        </div>
+        <svg class="arrow-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 12H5"/>
+          <path d="M11 6l-6 6 6 6"/>
+        </svg>
+        <div class="mini-wrap">
+          <span class="mini-label">Paper (${data.puzzle.W}×${data.puzzle.H})</span>
+          ${renderGridSvg(data.puzzle.front, `Unfolded paper ${data.puzzle.W} by ${data.puzzle.H}`)}
+        </div>
+      </div>
+
+      <p class="preview-copy">${escapeHtml(description)}</p>
+      <p class="preview-stats">${escapeHtml(statsLine)}</p>
+      <button type="button" class="play-btn" id="fold-play-btn">${escapeHtml(buttonText)}</button>
+    </main>
+  `;
+
+  root.querySelector('#fold-play-btn')?.addEventListener('click', (event) => {
+    try {
+      requestExpandedMode(event as MouseEvent, 'game');
+    } catch {
+      window.location.href = './game.html';
+    }
+  });
+}
+
+const rootEl = document.getElementById('root')!;
+
+async function loadPreview(): Promise<void> {
+  renderLoading(rootEl);
+  try {
+    const response = await fetch('/api/init');
+    const payload = (await response.json()) as { ok: boolean; data?: FoldInitData };
+    if (!response.ok || !payload.ok || !payload.data) {
+      throw new Error('Failed to load preview');
+    }
+    renderCard(rootEl, payload.data);
+  } catch {
+    renderError(rootEl, () => {
+      void loadPreview();
+    });
+  }
+}
+
+void loadPreview();
+window.addEventListener('focus', () => {
+  void loadPreview();
+});
