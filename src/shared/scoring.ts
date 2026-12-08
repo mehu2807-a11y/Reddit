@@ -103,3 +103,43 @@ export function foldRankInfo(totalStars: number): {
 export function formatFoldFlair(rank: string, streak: number): string {
   return `Fold · ${rank} · 🔥${streak}`;
 }
+
+const ORIGAMI_TITLES: readonly string[] = [
+  'Crane Wing',
+  'Bamboo Leaf',
+  'Paper Lantern',
+  'River Stone',
+  'Morning Seal',
+  'Cedar Knot',
+  'Lotus Square',
+  'Torii Gate',
+  'Silk Fan',
+  'Pine Crest',
+  'Sunset Stamp',
+  'Tide Pool',
+  'Maple Fold',
+  'Moss Garden',
+  'Heron Wing',
+  'Reed Mat',
+  'Amber Grid',
+  'Indigo Dye',
+  'Shoji Frame',
+  'Moon Bridge',
+  'Terracotta Tile',
+  'Tea Bowl',
+  'Cloud Scroll',
+  'Wind Chime',
+  'Koi Scale',
+  'Ginkgo Leaf',
+  'Kite Diamond',
+  'Sashiko Cross',
+  'Paper Boat',
+  'Star Anise',
+  'Horizon Line',
+  'Winter Frost',
+];
+
+export function origamiTitleForSheet(n: number, unlimited = false): string {
+  const index = Math.abs(Math.floor(n) * 7 + (unlimited ? 13 : 0)) % ORIGAMI_TITLES.length;
+  return ORIGAMI_TITLES[index] ?? 'Paper Fold';
+}

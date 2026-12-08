@@ -1004,6 +1004,7 @@ function Game(): React.JSX.Element {
           loadingNext={loadingNextPuzzle}
           reducedMotion={settings.reducedMotion}
           showConfetti={showConfetti}
+          solvedMoves={session.moves}
           shareText={shareText}
           shareNote={shareNote}
           onShareNoteChange={setShareNote}

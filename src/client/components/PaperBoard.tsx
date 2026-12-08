@@ -4,6 +4,7 @@ import {
   getStackCounts,
   getVisibleCells,
   getVisibleGrid,
+  listValidFolds,
   resolveSwipeFold,
 } from '../../shared/engine';
 import type { Face, Fold, FoldMode, PaperGrid, PaperState, Piece, VisibleCell } from '../../shared/types';
@@ -392,6 +393,24 @@ export function PaperBoard({
     }
     return items;
   }, [bounds]);
+
+  const coachArrowStyle = useMemo<React.CSSProperties | null>(() => {
+    if (!showSwipeCoach) return null;
+    const valid = listValidFolds(state);
+    const chosen =
+      valid.find((f) => f.axis === 'V' && f.side === 'L') ??
+      valid.find((f) => f.axis === 'H' && f.side === 'B') ??
+      valid[0];
+    if (!chosen) return null;
+    if (chosen.axis === 'V') {
+      const pct = ((chosen.k - bounds.x0) / bounds.width) * 100;
+      const rot = chosen.side === 'R' ? ' rotate(180deg)' : '';
+      return { left: `${pct}%`, top: '50%', transform: `translate(-50%, -50%)${rot}` };
+    }
+    const pct = ((chosen.k - bounds.y0) / bounds.height) * 100;
+    const rot = chosen.side === 'B' ? ' rotate(-90deg)' : ' rotate(90deg)';
+    return { left: '50%', top: `${pct}%`, transform: `translate(-50%, -50%)${rot}` };
+  }, [showSwipeCoach, state, bounds]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>): void => {
     if (!canSwipe) return;
@@ -825,25 +844,27 @@ export function PaperBoard({
                   </>
                 )}
 
-                {showSwipeCoach && interactive && !flippedView && !dragState && !animatingFold && !selectedCrease && (
+                {coachArrowStyle && interactive && !flippedView && !dragState && !animatingFold && !selectedCrease && (
                   <div className="swipe-coach-overlay" aria-hidden="true">
-                    <svg className="swipe-coach-arrow" viewBox="0 0 120 40" fill="none">
-                      <path
-                        d="M20 20 H94"
-                        stroke="currentColor"
-                        strokeWidth="3"
-                        strokeDasharray="5 5"
-                        strokeLinecap="round"
-                      />
-                      <path
-                        d="M84 11 L96 20 L84 29"
-                        stroke="currentColor"
-                        strokeWidth="3"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                      <circle className="swipe-coach-dot" cx="24" cy="20" r="6" fill="currentColor" />
-                    </svg>
+                    <div className="swipe-coach-anchor" style={coachArrowStyle}>
+                      <svg className="swipe-coach-arrow" viewBox="0 0 120 40" fill="none">
+                        <path
+                          d="M20 20 H94"
+                          stroke="currentColor"
+                          strokeWidth="3"
+                          strokeDasharray="5 5"
+                          strokeLinecap="round"
+                        />
+                        <path
+                          d="M84 11 L96 20 L84 29"
+                          stroke="currentColor"
+                          strokeWidth="3"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                        <circle className="swipe-coach-dot" cx="24" cy="20" r="6" fill="currentColor" />
+                      </svg>
+                    </div>
                   </div>
                 )}
               </div>

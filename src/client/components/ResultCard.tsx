@@ -1,9 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import { formatUtcCountdown } from '../../shared/date';
-import { foldDistributionBucket, foldVerdict } from '../../shared/scoring';
-import type { CommunityStats, FoldResultSummary } from '../../shared/types';
+import { foldDistributionBucket, foldVerdict, origamiTitleForSheet } from '../../shared/scoring';
+import type { CommunityStats, Fold, FoldResultSummary } from '../../shared/types';
 import { STRINGS } from '../strings';
 import { FlameIcon, StarIcon } from './PaperIcons';
+
+function formatFoldPathChip(moves: readonly Fold[]): string {
+  return moves
+    .map((f) => {
+      const arrow =
+        f.side === 'L' ? '→' : f.side === 'R' ? '←' : f.side === 'T' ? '↓' : '↑';
+      return `${f.mode === 'over' ? 'Fold' : 'Tuck'} ${arrow}`;
+    })
+    .join(' · ');
+}
 
 interface ResultCardProps {
   readonly result: FoldResultSummary;
@@ -22,6 +32,7 @@ interface ResultCardProps {
   readonly loadingNext?: boolean;
   readonly reducedMotion: boolean;
   readonly showConfetti: boolean;
+  readonly solvedMoves?: readonly Fold[];
   readonly shareText: string;
   readonly shareNote: string;
   readonly onShareNoteChange: (note: string) => void;
@@ -55,6 +66,7 @@ export function ResultCard({
   loadingNext = false,
   reducedMotion,
   showConfetti,
+  solvedMoves,
   shareText,
   shareNote,
   onShareNoteChange,
@@ -97,6 +109,7 @@ export function ResultCard({
       ? Math.max(1, Math.ceil((rank / totalPlayers) * 100))
       : null;
   const canShareDaily = loggedIn && !isArchive && !isUnlimited;
+  const sheetTitle = origamiTitleForSheet(result.puzzleNumber, isUnlimited);
 
   return (
     <section className="result-card" aria-label="Puzzle result">
@@ -119,8 +132,8 @@ export function ResultCard({
 
       <p className="result-unlimited-tag">
         {isUnlimited
-          ? `Unlimited #${result.puzzleNumber}${result.sizeLabel ? ` · ${result.sizeLabel}` : ''}`
-          : `${isArchive ? 'Archive' : 'Daily'} #${result.puzzleNumber} · ${boardSizeLabel}`}
+          ? `Unlimited #${result.puzzleNumber} · ${sheetTitle}${result.sizeLabel ? ` · ${result.sizeLabel}` : ''}`
+          : `${isArchive ? 'Archive' : 'Daily'} #${result.puzzleNumber} · ${sheetTitle} · ${boardSizeLabel}`}
       </p>
 
       <div className="result-stars-row" role="img" aria-label={`${result.stars} out of 3 stars`}>
@@ -139,6 +152,9 @@ export function ResultCard({
       <p className="result-verdict-line">
         Par {result.par} · <strong>{verdict}</strong>
       </p>
+      {solvedMoves && solvedMoves.length > 0 && !result.gaveUp && (
+        <p className="result-fold-line">{formatFoldPathChip(solvedMoves)}</p>
+      )}
 
       {isUnlimited ? (
         <div className="result-streak-row">

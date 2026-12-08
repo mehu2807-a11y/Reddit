@@ -8,6 +8,7 @@ import {
   foldStars,
   foldVerdict,
   formatFoldFlair,
+  origamiTitleForSheet,
   starGlyphs,
   weeklyComposite,
 } from '../../src/shared/scoring';
@@ -74,5 +75,7 @@ describe('Fold stars, verdicts, buckets, and ranks', () => {
       progress: 1,
     });
     expect(formatFoldFlair('Origamist', 12)).toBe('Fold · Origamist · 🔥12');
+    expect(origamiTitleForSheet(1)).toBe(origamiTitleForSheet(1));
+    expect(origamiTitleForSheet(1)).not.toBe(origamiTitleForSheet(1, true));
   });
 });

@@ -1,5 +1,6 @@
 import { requestExpandedMode } from '@devvit/web/client';
 import { formatShortDate } from '../shared/date';
+import { origamiTitleForSheet } from '../shared/scoring';
 import type { FoldInitData, PaperGrid } from '../shared/types';
 import './preview.css';
 
@@ -90,7 +91,8 @@ function renderCard(root: HTMLElement, data: FoldInitData): void {
     description = `${scorePart} ${res.starString} · Streak ${data.user.streak.current}`;
   }
 
-  const parts: string[] = [`${data.puzzle.W}×${data.puzzle.H} · par ${data.par}`];
+  const sheetTitle = origamiTitleForSheet(data.puzzleNumber);
+  const parts: string[] = [sheetTitle, `${data.puzzle.W}×${data.puzzle.H} · par ${data.par}`];
   if (data.user.loggedIn && data.user.streak.current > 0 && !res) {
     parts.push(`🔥 ${data.user.streak.current}d streak`);
   }
