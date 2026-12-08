@@ -130,7 +130,12 @@ export function ResultCard({
           : `${isArchive ? 'Archive' : 'Daily'} #${result.puzzleNumber} · ${sheetTitle} · ${boardSizeLabel}`}
       </p>
 
-      <div className="result-stars-row" role="img" aria-label={`${result.stars} out of 3 stars`}>
+      <div
+        className="result-stars-row"
+        role="img"
+        aria-label={`${result.stars} out of 3 stars`}
+        title={`${result.stars}/3 stars`}
+      >
         {[1, 2, 3].map((n) => (
           <span key={n} className={`result-star-slot ${result.stars >= n ? 'is-filled' : ''}`}>
             <StarIcon filled={result.stars >= n} />
@@ -142,6 +147,7 @@ export function ResultCard({
         <div className="result-score-display">{scoreLabel}</div>
         <span
           className={`result-seal ${showConfetti && !reducedMotion && !result.gaveUp ? 'is-fresh' : ''}`}
+          title="Verdict"
           aria-hidden="true"
         >
           {chopLabel}
@@ -176,7 +182,7 @@ export function ResultCard({
       ) : (
         <>
           <div className="result-streak-row">
-            <span className="streak-pill">
+            <span className="streak-pill" title="Daily streak">
               <FlameIcon />
               <span>Streak {streak}</span>
             </span>

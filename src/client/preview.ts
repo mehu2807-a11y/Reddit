@@ -12,6 +12,13 @@ function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;');
 }
 
+const CLOTH_NAMES: Readonly<Record<number, string>> = {
+  0: 'Sindoor',
+  1: 'Peacock',
+  2: 'Haldi',
+  3: 'Ajrakh',
+};
+
 function renderGridSvg(grid: PaperGrid, prefix: string): string {
   const rows = grid.length;
   const cols = grid[0]?.length ?? 1;
@@ -20,7 +27,8 @@ function renderGridSvg(grid: PaperGrid, prefix: string): string {
     for (let x = 0; x < cols; x += 1) {
       const color = grid[y][x] ?? 0;
       const idx = color >= 0 && color <= 3 ? color : 0;
-      cells.push(`<span class="mini-cloth-cell tile-${idx}" aria-hidden="true"></span>`);
+      const name = CLOTH_NAMES[idx] ?? 'Cloth';
+      cells.push(`<span class="mini-cloth-cell tile-${idx}" data-tip="${name}" title="${name}" aria-hidden="true"></span>`);
     }
   }
   return `<div class="mini-cloth-grid" role="img" aria-label="${escapeHtml(prefix)}" style="grid-template-columns:repeat(${cols},minmax(0,1fr));grid-template-rows:repeat(${rows},minmax(0,1fr));aspect-ratio:${cols}/${rows}">${cells.join('')}</div>`;

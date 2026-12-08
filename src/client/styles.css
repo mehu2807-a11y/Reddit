@@ -258,6 +258,77 @@ p {
   box-shadow: var(--shadow-press);
 }
 
+/* Studio hover tooltips for symbols & badges */
+.tip-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (hover: hover) {
+  .tip-wrap::after {
+    content: attr(data-tip);
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 50%;
+    transform: translate(-50%, -2px);
+    padding: 3px 7px;
+    border-radius: 2px;
+    background: var(--text);
+    color: var(--bg);
+    border: 1px solid var(--ink-border);
+    box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.24);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+    text-transform: none;
+    white-space: nowrap;
+    pointer-events: none;
+    visibility: hidden;
+    opacity: 0;
+    z-index: 50;
+    transition: opacity 90ms ease 40ms, transform 90ms ease 40ms;
+  }
+
+  .tip-wrap.tip-right::after {
+    left: auto;
+    right: 0;
+    transform: translate(0, -2px);
+  }
+
+  .tip-wrap.tip-top::after {
+    top: auto;
+    bottom: calc(100% + 6px);
+    transform: translate(-50%, 2px);
+  }
+
+  .tip-wrap:hover::after,
+  .tip-wrap:focus-within::after {
+    visibility: visible;
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  .tip-wrap.tip-right:hover::after,
+  .tip-wrap.tip-right:focus-within::after {
+    transform: translate(0, 0);
+  }
+
+  .tip-wrap.tip-top:hover::after,
+  .tip-wrap.tip-top:focus-within::after {
+    transform: translate(-50%, 0);
+  }
+}
+
+@media (hover: none) {
+  .tip-wrap::after {
+    display: none;
+  }
+}
+
 .result-unlimited-tag {
   margin: 0 0 2px;
   padding-bottom: 5px;
@@ -851,6 +922,42 @@ p {
   background: var(--surface-elevated);
   color: var(--text);
   border: 1px solid var(--ink-border);
+}
+
+.tile-hover-tag {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  z-index: 3;
+  padding: 1px 5px;
+  border-radius: 2px;
+  background: var(--surface-elevated);
+  color: var(--text);
+  border: 1px solid var(--ink-border);
+  box-shadow: 1px 1px 0 rgba(27, 25, 23, 0.25);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+  display: none;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 85ms ease 40ms;
+}
+
+@media (hover: hover) {
+  .tile-hover-tag {
+    display: inline-block;
+  }
+
+  .paper-cell-slot:hover .tile-hover-tag,
+  .paper-cell:hover .tile-hover-tag {
+    visibility: visible;
+    opacity: 1;
+  }
 }
 
 .paper-cell.stack-1 {

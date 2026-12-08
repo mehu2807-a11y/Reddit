@@ -937,46 +937,58 @@ function Game(): React.JSX.Element {
           )}
         </div>
         <div className="top-bar-actions">
-          <button
-            type="button"
-            className={`icon-btn ${unlimitedMode ? 'is-active-mode' : ''}`}
-            aria-label={unlimitedMode ? 'Back to Daily' : 'Play Unlimited'}
-            aria-pressed={unlimitedMode}
-            disabled={loadingNextPuzzle}
-            onClick={() => {
-              if (unlimitedMode) {
-                void loadGame();
-              } else {
-                void loadUnlimitedPuzzle();
-              }
-            }}
-          >
-            <InfinityIcon />
-          </button>
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label="Rankings"
-            onClick={() => openLeaderboard()}
-          >
-            <TrophyIcon />
-          </button>
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label="How to play"
-            onClick={() => setShowHelp(true)}
-          >
-            <HelpIcon />
-          </button>
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label="Settings"
-            onClick={() => setShowSettings(true)}
-          >
-            <SettingsIcon />
-          </button>
+          <span className="tip-wrap" data-tip={unlimitedMode ? 'Daily' : 'Unlimited'}>
+            <button
+              type="button"
+              className={`icon-btn ${unlimitedMode ? 'is-active-mode' : ''}`}
+              aria-label={unlimitedMode ? 'Back to Daily' : 'Play Unlimited'}
+              aria-pressed={unlimitedMode}
+              title={unlimitedMode ? 'Daily' : 'Unlimited'}
+              disabled={loadingNextPuzzle}
+              onClick={() => {
+                if (unlimitedMode) {
+                  void loadGame();
+                } else {
+                  void loadUnlimitedPuzzle();
+                }
+              }}
+            >
+              <InfinityIcon />
+            </button>
+          </span>
+          <span className="tip-wrap" data-tip="Leaderboard">
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label="Rankings"
+              title="Leaderboard"
+              onClick={() => openLeaderboard()}
+            >
+              <TrophyIcon />
+            </button>
+          </span>
+          <span className="tip-wrap tip-right" data-tip="Help">
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label="How to play"
+              title="Help"
+              onClick={() => setShowHelp(true)}
+            >
+              <HelpIcon />
+            </button>
+          </span>
+          <span className="tip-wrap tip-right" data-tip="Settings">
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label="Settings"
+              title="Settings"
+              onClick={() => setShowSettings(true)}
+            >
+              <SettingsIcon />
+            </button>
+          </span>
         </div>
       </header>
 

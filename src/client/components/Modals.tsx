@@ -35,9 +35,11 @@ export function HelpModal({
       <div className="modal-sheet" role="dialog" aria-modal="true" aria-label="How to play Fold" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h2>How to play</h2>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close help">
-            ✕
-          </button>
+          <span className="tip-wrap tip-right" data-tip="Close">
+            <button type="button" className="icon-btn" onClick={onClose} aria-label="Close help" title="Close">
+              ✕
+            </button>
+          </span>
         </div>
         <ol className="help-list">
           {STRINGS.helpRules.map((rule) => (
@@ -106,9 +108,11 @@ export function StatsModal({
       <div className="modal-sheet" role="dialog" aria-modal="true" aria-label="Your Fold stats" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h2>Your stats</h2>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close stats">
-            ✕
-          </button>
+          <span className="tip-wrap tip-right" data-tip="Close">
+            <button type="button" className="icon-btn" onClick={onClose} aria-label="Close stats" title="Close">
+              ✕
+            </button>
+          </span>
         </div>
 
         {!loggedIn ? (
@@ -211,9 +215,11 @@ export function LeaderboardModal({
       <div className="modal-sheet" role="dialog" aria-modal="true" aria-label="Leaderboard" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h2>Leaderboard</h2>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close leaderboard">
-            ✕
-          </button>
+          <span className="tip-wrap tip-right" data-tip="Close">
+            <button type="button" className="icon-btn" onClick={onClose} aria-label="Close leaderboard" title="Close">
+              ✕
+            </button>
+          </span>
         </div>
 
         <div className="lb-tabs" role="tablist">
@@ -299,9 +305,11 @@ export function SettingsModal({
       <div className="modal-sheet" role="dialog" aria-modal="true" aria-label="Settings" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h2>{STRINGS.settings.title}</h2>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close settings">
-            ✕
-          </button>
+          <span className="tip-wrap tip-right" data-tip="Close">
+            <button type="button" className="icon-btn" onClick={onClose} aria-label="Close settings" title="Close">
+              ✕
+            </button>
+          </span>
         </div>
 
         <div className="settings-list">

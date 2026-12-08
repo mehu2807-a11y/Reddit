@@ -8,7 +8,7 @@ import {
   resolveSwipeFold,
 } from '../../shared/engine';
 import type { Face, Fold, FoldMode, PaperGrid, PaperState, Piece, VisibleCell } from '../../shared/types';
-import { PaperCell } from './PaperCell';
+import { CLOTH_NAMES, PaperCell } from './PaperCell';
 import type { CreaseSelection } from './FoldSheet';
 import { STRINGS } from '../strings';
 
@@ -572,10 +572,10 @@ export function PaperBoard({
               aria-hidden={flippedView}
               style={{ pointerEvents: flippedView ? 'none' : undefined }}
             >
-              <div className="paper-edge-markers" aria-hidden="true">
-                <span className="paper-edge-tag is-origin">◂ L</span>
-                <span className="paper-edge-face-tag">FRONT</span>
-                <span className="paper-edge-tag">R ▸</span>
+              <div className="paper-edge-markers">
+                <span className="paper-edge-tag is-origin tip-wrap" data-tip="Left" title="Left edge" aria-hidden="true">◂ L</span>
+                <span className="paper-edge-face-tag tip-wrap" data-tip="Front" title="Front side" aria-hidden="true">FRONT</span>
+                <span className="paper-edge-tag tip-wrap tip-right" data-tip="Right" title="Right edge" aria-hidden="true">R ▸</span>
               </div>
 
               <div
@@ -666,7 +666,7 @@ export function PaperBoard({
                             className={`paper-cell-slot ${isHiddenDuringAnim ? 'anim-source-hidden' : ''}`}
                             role="gridcell"
                             style={dragCellStyle}
-                            aria-label={`Row ${rIdx + 1} column ${cIdx + 1}, ${cell.up === 'F' ? 'front' : 'back'} face, ${stackCounts[rIdx]?.[cIdx] ?? 1} layers`}
+                            aria-label={`Row ${rIdx + 1} column ${cIdx + 1}, ${CLOTH_NAMES[cell.color] ?? 'cloth'}, ${cell.up === 'F' ? 'front' : 'back'} face, ${stackCounts[rIdx]?.[cIdx] ?? 1} layers`}
                           >
                             <PaperCell
                               color={cell.color}
@@ -799,6 +799,7 @@ export function PaperBoard({
                               className={`crease-btn crease-v ${active ? 'is-active' : ''}`}
                               style={{ left: `${pct}%`, top: `${handleTopPct}%` }}
                               aria-label={crease.label}
+                              title="Crease"
                               aria-pressed={active}
                               onClick={() => onSelectCrease(crease)}
                               onMouseEnter={() => setHoveredCrease(id)}
@@ -830,6 +831,7 @@ export function PaperBoard({
                               className={`crease-btn crease-h ${active ? 'is-active' : ''}`}
                               style={{ top: `${pct}%`, left: `${handleLeftPct}%` }}
                               aria-label={crease.label}
+                              title="Crease"
                               aria-pressed={active}
                               onClick={() => onSelectCrease(crease)}
                               onMouseEnter={() => setHoveredCrease(id)}
@@ -899,10 +901,10 @@ export function PaperBoard({
               aria-hidden={!flippedView}
               style={{ pointerEvents: flippedView ? undefined : 'none' }}
             >
-              <div className="paper-edge-markers" aria-hidden="true">
-                <span className="paper-edge-tag">◂ R</span>
-                <span className="paper-edge-face-tag is-back">BACK</span>
-                <span className="paper-edge-tag is-origin">L ▸</span>
+              <div className="paper-edge-markers">
+                <span className="paper-edge-tag tip-wrap" data-tip="Left" title="Left edge" aria-hidden="true">◂ R</span>
+                <span className="paper-edge-face-tag is-back tip-wrap" data-tip="Underside" title="Back side" aria-hidden="true">BACK</span>
+                <span className="paper-edge-tag is-origin tip-wrap tip-right" data-tip="Right" title="Right edge" aria-hidden="true">L ▸</span>
               </div>
 
               <div
@@ -931,7 +933,7 @@ export function PaperBoard({
                           key={`u-${cIdx}-${rIdx}`}
                           className="paper-cell-slot"
                           role="gridcell"
-                          aria-label={`Underside row ${rIdx + 1} column ${cIdx + 1}`}
+                          aria-label={`Underside row ${rIdx + 1} column ${cIdx + 1}, ${CLOTH_NAMES[cell.color] ?? 'cloth'}, ${cell.up === 'F' ? 'front' : 'back'} face, ${cell.layers} layers`}
                         >
                           <PaperCell
                             color={cell.color}
@@ -959,6 +961,7 @@ export function PaperBoard({
               type="button"
               className={`swipe-mode-btn ${activeSwipeMode === 'over' ? 'is-active' : ''}`}
               aria-pressed={activeSwipeMode === 'over'}
+              title="On top"
               disabled={!canSwipe}
               onClick={() => setActiveSwipeMode('over')}
             >
@@ -969,6 +972,7 @@ export function PaperBoard({
               type="button"
               className={`swipe-mode-btn ${activeSwipeMode === 'under' ? 'is-active' : ''}`}
               aria-pressed={activeSwipeMode === 'under'}
+              title="Behind"
               disabled={!canSwipe}
               onClick={() => setActiveSwipeMode('under')}
             >

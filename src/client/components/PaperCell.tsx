@@ -12,7 +12,7 @@ export interface PaperCellProps {
   readonly title?: string;
 }
 
-const COLOR_NAMES: Readonly<Record<number, string>> = {
+export const CLOTH_NAMES: Readonly<Record<number, string>> = {
   0: 'Sindoor',
   1: 'Peacock',
   2: 'Haldi',
@@ -31,6 +31,8 @@ export function PaperCell({
 }: PaperCellProps): React.JSX.Element {
   const colorIdx = color >= 0 && color <= 3 ? color : 0;
   const stackExtras = Math.min(Math.max(0, layers - 1), 3);
+  const clothName = CLOTH_NAMES[colorIdx] ?? 'Cloth';
+  const titleText = up === 'B' ? `${clothName} (Back)` : clothName;
 
   return (
     <div
@@ -46,9 +48,15 @@ export function PaperCell({
       ]
         .filter(Boolean)
         .join(' ')}
-      title={title ?? `${COLOR_NAMES[colorIdx] ?? 'Cloth'} (${up === 'F' ? 'Front' : 'Back'})`}
+      title={title ?? titleText}
       aria-hidden="true"
     >
+      {!compact && (
+        <span className="tile-hover-tag" aria-hidden="true">
+          {clothName}
+        </span>
+      )}
+
       {up === 'B' && !compact && <span className="back-corner-mark" aria-hidden="true" />}
 
       {layers > 1 && !compact && (
