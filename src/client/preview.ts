@@ -4,8 +4,7 @@ import { origamiTitleForSheet } from '../shared/scoring';
 import type { FoldInitData, PaperGrid } from '../shared/types';
 import './preview.css';
 
-const PALETTE = ['#E45A45', '#1D8E82', '#E2A619', '#2E4287'];
-const PATTERN_STROKES = ['#922619', '#0B4F48', 'none', '#CFD9FC'];
+const PALETTE = ['#C9422B', '#137A6E', '#DF9A14', '#22346E'];
 
 function escapeHtml(value: string): string {
   return value
@@ -32,19 +31,41 @@ function renderGridSvg(grid: PaperGrid, prefix: string): string {
       const fill = PALETTE[color] ?? PALETTE[0];
       const rx = ox + x * (cell + 3);
       const ry = oy + y * (cell + 3);
+      const cx = rx + cell / 2;
+      const cy = ry + cell / 2;
       rects.push(
-        `<rect x="${rx}" y="${ry}" width="${cell}" height="${cell}" rx="1.5" fill="${fill}" stroke="rgba(27,25,23,0.22)" stroke-width="1"/>`,
+        `<rect x="${rx}" y="${ry}" width="${cell}" height="${cell}" rx="1.5" fill="${fill}" stroke="rgba(27,25,23,0.28)" stroke-width="1"/>`,
       );
-      const pStroke = PATTERN_STROKES[color];
       if (color === 0) {
-        rects.push(`<circle cx="${rx + cell / 2}" cy="${ry + cell / 2}" r="${Math.max(1.5, cell * 0.14)}" fill="${pStroke}" fill-opacity="0.38"/>`);
+        // Sanganeri Sindoor paisley/teardrop
+        const r = cell * 0.23;
+        rects.push(
+          `<path d="M${cx} ${cy - r} C${cx + r * 1.1} ${cy - r * 0.2}, ${cx + r} ${cy + r}, ${cx} ${cy + r} C${cx - r * 0.9} ${cy + r * 0.8}, ${cx - r * 0.5} ${cy}, ${cx} ${cy - r} Z" fill="#FFF3E0" fill-opacity="0.9"/>`,
+        );
+        rects.push(`<circle cx="${cx}" cy="${cy + r * 0.2}" r="${Math.max(1.2, cell * 0.08)}" fill="#F5B82E"/>`);
       } else if (color === 1) {
-        rects.push(`<line x1="${rx + 2}" y1="${ry + cell - 2}" x2="${rx + cell - 2}" y2="${ry + 2}" stroke="${pStroke}" stroke-width="2" stroke-opacity="0.36"/>`);
+        // Bagru Peacock trellis diamond
+        const d = cell * 0.34;
+        rects.push(
+          `<polygon points="${cx},${cy - d} ${cx + d},${cy} ${cx},${cy + d} ${cx - d},${cy}" fill="none" stroke="#F7F1DC" stroke-width="1.4" stroke-opacity="0.9"/>`,
+        );
+        rects.push(`<circle cx="${cx}" cy="${cy}" r="${Math.max(1.3, cell * 0.09)}" fill="#E8A91E"/>`);
+      } else if (color === 2) {
+        // Haldi Bandhani tie-dye cluster
+        const off = cell * 0.22;
+        rects.push(`<circle cx="${cx}" cy="${cy}" r="${Math.max(1.8, cell * 0.12)}" fill="#FFF8DC" stroke="#924600" stroke-width="0.7"/>`);
+        rects.push(`<circle cx="${cx - off}" cy="${cy - off}" r="${Math.max(1.1, cell * 0.08)}" fill="#FFF8DC"/>`);
+        rects.push(`<circle cx="${cx + off}" cy="${cy - off}" r="${Math.max(1.1, cell * 0.08)}" fill="#FFF8DC"/>`);
+        rects.push(`<circle cx="${cx - off}" cy="${cy + off}" r="${Math.max(1.1, cell * 0.08)}" fill="#FFF8DC"/>`);
+        rects.push(`<circle cx="${cx + off}" cy="${cy + off}" r="${Math.max(1.1, cell * 0.08)}" fill="#FFF8DC"/>`);
       } else if (color === 3) {
-        const cx = rx + cell / 2;
-        const top = ry + cell * 0.28;
-        const bot = ry + cell * 0.72;
-        rects.push(`<polygon points="${cx},${top} ${rx + cell * 0.72},${bot} ${rx + cell * 0.28},${bot}" fill="none" stroke="${pStroke}" stroke-width="1.5" stroke-opacity="0.4"/>`);
+        // Kutch Ajrakh 8-point star
+        const outer = cell * 0.34;
+        const inner = cell * 0.16;
+        rects.push(
+          `<polygon points="${cx},${cy - outer} ${cx + inner},${cy - inner} ${cx + outer},${cy} ${cx + inner},${cy + inner} ${cx},${cy + outer} ${cx - inner},${cy + inner} ${cx - outer},${cy} ${cx - inner},${cy - inner}" fill="#EEF3FF" fill-opacity="0.9"/>`,
+        );
+        rects.push(`<circle cx="${cx}" cy="${cy}" r="${Math.max(1.3, cell * 0.09)}" fill="#E36647"/>`);
       }
     }
   }

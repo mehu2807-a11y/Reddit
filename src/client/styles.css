@@ -27,12 +27,12 @@
   --font-display: 'Fraunces', Georgia, serif;
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', 'Consolas', monospace;
-  --bg: #ede6d8;
-  --surface: #faf7f0;
-  --surface-2: #e2dac8;
+  --bg: #ede2ce;
+  --surface: #faf6eb;
+  --surface-2: #e3d6be;
   --surface-elevated: #fffdf8;
-  --desk-line: rgba(34, 30, 25, 0.055);
-  --desk-major: rgba(34, 30, 25, 0.115);
+  --desk-image: url('/textures/desk-light.webp');
+  --desk-scrim: rgba(244, 236, 220, 0.22);
   --text: #1b1917;
   --text-2: #575148;
   --accent: #b83a1e;
@@ -44,10 +44,10 @@
   --danger-bg: #a6231b;
   --border: #c4ba9f;
   --ink-border: #2d2924;
-  --tile-0: #e45a45;
-  --tile-1: #1d8e82;
-  --tile-2: #e2a619;
-  --tile-3: #2e4287;
+  --tile-0: #c9422b;
+  --tile-1: #137a6e;
+  --tile-2: #df9a14;
+  --tile-3: #22346e;
   --radius-card: 3px;
   --radius-control: 3px;
   --radius-cell: 3px;
@@ -59,12 +59,12 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --bg: #161513;
-    --surface: #211f1c;
-    --surface-2: #2c2924;
-    --surface-elevated: #272420;
-    --desk-line: rgba(242, 237, 227, 0.045);
-    --desk-major: rgba(242, 237, 227, 0.095);
+    --bg: #17171b;
+    --surface: #212024;
+    --surface-2: #2d2b30;
+    --surface-elevated: #28272c;
+    --desk-image: url('/textures/desk-dark.webp');
+    --desk-scrim: rgba(15, 16, 20, 0.22);
     --text: #f2ede3;
     --text-2: #b9b1a3;
     --accent: #f2845c;
@@ -84,12 +84,12 @@
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #161513;
-  --surface: #211f1c;
-  --surface-2: #2c2924;
-  --surface-elevated: #272420;
-  --desk-line: rgba(242, 237, 227, 0.045);
-  --desk-major: rgba(242, 237, 227, 0.095);
+  --bg: #17171b;
+  --surface: #212024;
+  --surface-2: #2d2b30;
+  --surface-elevated: #28272c;
+  --desk-image: url('/textures/desk-dark.webp');
+  --desk-scrim: rgba(15, 16, 20, 0.22);
   --text: #f2ede3;
   --text-2: #b9b1a3;
   --accent: #f2845c;
@@ -115,16 +115,10 @@ body {
   margin: 0;
   min-height: 100%;
   background-color: var(--bg);
-  background-image:
-    linear-gradient(to right, var(--desk-major) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--desk-major) 1px, transparent 1px),
-    linear-gradient(to right, var(--desk-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--desk-line) 1px, transparent 1px);
-  background-size:
-    100px 100px,
-    100px 100px,
-    20px 20px,
-    20px 20px;
+  background-image: linear-gradient(var(--desk-scrim), var(--desk-scrim)), var(--desk-image);
+  background-position: center center;
+  background-size: cover;
+  background-attachment: fixed;
   color: var(--text);
   font-family: var(--font-sans);
   font-size: 16px;
@@ -178,8 +172,11 @@ p {
   justify-content: space-between;
   min-height: 44px;
   gap: 8px;
-  padding-bottom: 6px;
-  border-bottom: 1.5px solid var(--border);
+  padding: 3px 6px 3px 10px;
+  background: var(--surface);
+  border: 1.5px solid var(--ink-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-desk);
 }
 
 .top-bar-left {
@@ -400,11 +397,14 @@ p {
 /* Status strip */
 .status-strip {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
   font-size: 13.5px;
-  padding: 2px 2px 0;
+  padding: 4px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
 }
 
 .status-counter {
@@ -567,7 +567,7 @@ p {
 
 .paper-board-frame {
   position: relative;
-  width: clamp(190px, min(100%, calc((100dvh - 365px) * var(--cols) / var(--rows))), 296px);
+  width: clamp(190px, min(100%, calc((100dvh - 385px) * var(--cols) / var(--rows))), 290px);
   perspective: 900px;
   transition: transform 220ms ease, opacity 150ms ease;
   user-select: none;
@@ -633,6 +633,10 @@ p {
 }
 
 .paper-edge-face-tag {
+  padding: 2px 7px;
+  border-radius: 2px;
+  background: var(--surface);
+  border: 1px solid var(--border);
   font-family: var(--font-mono);
   font-size: 10.5px;
   font-weight: 700;
@@ -1123,7 +1127,12 @@ p {
 
 .desktop-kbd-legend {
   display: none;
-  margin: 4px 0 0;
+  margin: 4px auto 0;
+  padding: 2px 9px;
+  width: fit-content;
+  border-radius: 2px;
+  background: var(--surface);
+  border: 1px solid var(--border);
   text-align: center;
   font-family: var(--font-mono);
   font-size: 10px;
@@ -1212,7 +1221,7 @@ p {
 }
 
 .game-shell:has(.fold-sheet) .paper-board-frame {
-  width: clamp(164px, min(100%, calc((100dvh - 460px) * var(--cols) / var(--rows))), 260px);
+  width: clamp(164px, min(100%, calc((100dvh - 480px) * var(--cols) / var(--rows))), 252px);
 }
 
 .fold-sheet {
@@ -1318,8 +1327,11 @@ p {
   align-items: center;
   justify-content: space-between;
   min-height: 44px;
-  padding-bottom: 6px;
-  border-bottom: 1.5px solid var(--border);
+  padding: 4px 6px 4px 12px;
+  background: var(--surface);
+  border: 1.5px solid var(--ink-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-desk);
 }
 
 .tutorial-progress {
@@ -1333,11 +1345,16 @@ p {
 
 .tutorial-instruction {
   font-family: var(--font-display);
-  font-size: 19px;
-  line-height: 25px;
+  font-size: 18px;
+  line-height: 24px;
   font-weight: 600;
   text-align: center;
-  margin: 4px 0;
+  margin: 2px 0;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-desk);
 }
 
 .tutorial-nudge {
@@ -1345,7 +1362,11 @@ p {
   font-size: 13.5px;
   font-weight: 600;
   color: var(--accent);
-  margin: 0;
+  margin: 0 auto;
+  padding: 4px 10px;
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-control);
 }
 
 .tutorial-done-shell {

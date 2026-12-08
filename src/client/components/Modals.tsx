@@ -44,26 +44,26 @@ export function HelpModal({
             <li key={rule}>{rule}</li>
           ))}
         </ol>
-        <div className="legend-row" role="group" aria-label="Paper colors and patterns">
+        <div className="legend-row" role="group" aria-label="Cloth prints and patterns">
           <div className="legend-item">
             <div className="legend-swatch"><PaperCell color={0} compact highContrast={highContrast} /></div>
-            <span>Coral (dots)</span>
+            <span>Sindoor paisley</span>
           </div>
           <div className="legend-item">
             <div className="legend-swatch"><PaperCell color={1} compact highContrast={highContrast} /></div>
-            <span>Teal (stripes)</span>
+            <span>Peacock trellis</span>
           </div>
           <div className="legend-item">
             <div className="legend-swatch"><PaperCell color={2} compact highContrast={highContrast} /></div>
-            <span>Sun (solid)</span>
+            <span>Haldi bandhani</span>
           </div>
           <div className="legend-item">
             <div className="legend-swatch"><PaperCell color={3} compact highContrast={highContrast} /></div>
-            <span>Ink (triangles)</span>
+            <span>Indigo ajrakh</span>
           </div>
           <div className="legend-item">
             <div className="legend-swatch"><PaperCell color={2} up="B" highContrast={highContrast} /></div>
-            <span>Back grain</span>
+            <span>Cloth reverse</span>
           </div>
         </div>
         <div className="modal-actions">

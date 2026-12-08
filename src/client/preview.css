@@ -27,11 +27,11 @@
   --font-display: 'Fraunces', Georgia, serif;
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', 'Consolas', monospace;
-  --bg: #ede6d8;
-  --surface: #faf7f0;
-  --surface-2: #e2dac8;
-  --desk-line: rgba(34, 30, 25, 0.055);
-  --desk-major: rgba(34, 30, 25, 0.115);
+  --bg: #ede2ce;
+  --surface: #faf6eb;
+  --surface-2: #e3d6be;
+  --desk-image: url('/textures/desk-light.webp');
+  --desk-scrim: rgba(244, 236, 220, 0.22);
   --text: #1b1917;
   --text-2: #575148;
   --accent: #b83a1e;
@@ -45,11 +45,11 @@
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --bg: #161513;
-    --surface: #211f1c;
-    --surface-2: #2c2924;
-    --desk-line: rgba(242, 237, 227, 0.045);
-    --desk-major: rgba(242, 237, 227, 0.095);
+    --bg: #17171b;
+    --surface: #212024;
+    --surface-2: #2d2b30;
+    --desk-image: url('/textures/desk-dark.webp');
+    --desk-scrim: rgba(15, 16, 20, 0.22);
     --text: #f2ede3;
     --text-2: #b9b1a3;
     --accent: #f2845c;
@@ -73,16 +73,9 @@ body {
   height: 100%;
   overflow: hidden;
   background-color: var(--bg);
-  background-image:
-    linear-gradient(to right, var(--desk-major) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--desk-major) 1px, transparent 1px),
-    linear-gradient(to right, var(--desk-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--desk-line) 1px, transparent 1px);
-  background-size:
-    100px 100px,
-    100px 100px,
-    20px 20px,
-    20px 20px;
+  background-image: linear-gradient(var(--desk-scrim), var(--desk-scrim)), var(--desk-image);
+  background-position: center center;
+  background-size: cover;
   color: var(--text);
   font-family: var(--font-sans);
   font-size: 16px;
@@ -119,8 +112,11 @@ body {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 6px;
-  padding-bottom: 6px;
-  border-bottom: 1.5px solid var(--border);
+  padding: 6px 10px;
+  background: var(--surface);
+  border: 1.5px solid var(--ink-border);
+  border-radius: 3px;
+  box-shadow: var(--shadow-card);
 }
 
 .preview-brand {
@@ -242,6 +238,11 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 3px;
+  padding: 6px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  box-shadow: 2px 2px 0 rgba(27, 25, 23, 0.12);
 }
 
 .preview-copy {
