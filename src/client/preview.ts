@@ -4,8 +4,8 @@ import { origamiTitleForSheet } from '../shared/scoring';
 import type { FoldInitData, PaperGrid } from '../shared/types';
 import './preview.css';
 
-const PALETTE = ['#F26B5B', '#1FA39A', '#F5B700', '#3D4BA8'];
-const PATTERN_STROKES = ['#9E2D20', '#0B5F59', 'none', '#1B2361'];
+const PALETTE = ['#E45A45', '#1D8E82', '#E2A619', '#2E4287'];
+const PATTERN_STROKES = ['#922619', '#0B4F48', 'none', '#CFD9FC'];
 
 function escapeHtml(value: string): string {
   return value
@@ -33,7 +33,7 @@ function renderGridSvg(grid: PaperGrid, prefix: string): string {
       const rx = ox + x * (cell + 3);
       const ry = oy + y * (cell + 3);
       rects.push(
-        `<rect x="${rx}" y="${ry}" width="${cell}" height="${cell}" rx="4" fill="${fill}" stroke="rgba(31,35,40,0.16)" stroke-width="1"/>`,
+        `<rect x="${rx}" y="${ry}" width="${cell}" height="${cell}" rx="1.5" fill="${fill}" stroke="rgba(27,25,23,0.22)" stroke-width="1"/>`,
       );
       const pStroke = PATTERN_STROKES[color];
       if (color === 0) {
@@ -108,16 +108,20 @@ function renderCard(root: HTMLElement, data: FoldInitData): void {
   root.innerHTML = `
     <main class="preview-card">
       <div class="preview-top">
-        <svg class="wordmark" viewBox="0 0 116 36" role="img" aria-label="Fold">
-          <text x="2" y="28" font-family="Fraunces, Georgia, serif" font-weight="600" font-size="30" fill="currentColor" letter-spacing="-0.5">Fol</text>
-          <g transform="translate(49, 3)">
-            <path d="M14 2 V25 H6 C2.5 25 0 22.5 0 19 C0 15.5 2.5 13 6 13 H14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-            <polygon points="14,2 22,9 14,9" fill="var(--accent)"/>
-            <line x1="14" y1="2" x2="14" y2="9" stroke="currentColor" stroke-width="1.2"/>
-          </g>
-        </svg>
-        <span class="meta-pill">#${data.puzzleNumber} · ${escapeHtml(shortDate)} · ${escapeHtml(attribution)}</span>
-        ${data.isArchive ? '<span class="archive-badge">Archive</span>' : ''}
+        <div class="preview-brand">
+          <svg class="wordmark" viewBox="0 0 116 36" role="img" aria-label="Fold">
+            <text x="2" y="28" font-family="Fraunces, Georgia, serif" font-weight="600" font-size="30" fill="currentColor" letter-spacing="-0.6">Fol</text>
+            <g transform="translate(49, 3)">
+              <path d="M14 2 V25 H6 C2.5 25 0 22.5 0 19 C0 15.5 2.5 13 6 13 H14" fill="none" stroke="currentColor" stroke-width="3.1" stroke-linecap="square" stroke-linejoin="miter"/>
+              <polygon points="14,2 22,9 14,9" fill="var(--accent)"/>
+              <polyline points="14,2 14,9 22,9" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="miter"/>
+            </g>
+          </svg>
+        </div>
+        <div class="preview-meta-group">
+          <span class="meta-pill">#${data.puzzleNumber} · ${escapeHtml(shortDate)} · ${escapeHtml(attribution)}</span>
+          ${data.isArchive ? '<span class="archive-badge">Archive</span>' : ''}
+        </div>
       </div>
 
       <div class="preview-boards" role="group" aria-label="Puzzle preview">
@@ -125,18 +129,22 @@ function renderCard(root: HTMLElement, data: FoldInitData): void {
           <span class="mini-label">Target</span>
           ${renderGridSvg(data.puzzle.target, `Target ${data.puzzle.target[0]?.length ?? 1} by ${data.puzzle.target.length}`)}
         </div>
-        <svg class="arrow-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M19 12H5"/>
-          <path d="M11 6l-6 6 6 6"/>
-        </svg>
+        <div class="preview-fold-divider" aria-hidden="true">
+          <svg class="arrow-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">
+            <path d="M19 12H5.5"/>
+            <polyline points="11,6.5 5.5,12 11,17.5"/>
+          </svg>
+        </div>
         <div class="mini-wrap">
-          <span class="mini-label">Paper (${data.puzzle.W}×${data.puzzle.H})</span>
+          <span class="mini-label">Sheet ${data.puzzle.W}×${data.puzzle.H}</span>
           ${renderGridSvg(data.puzzle.front, `Unfolded paper ${data.puzzle.W} by ${data.puzzle.H}`)}
         </div>
       </div>
 
-      <p class="preview-copy">${escapeHtml(description)}</p>
-      <p class="preview-stats">${escapeHtml(statsLine)}</p>
+      <div class="preview-caption">
+        <p class="preview-copy">${escapeHtml(description)}</p>
+        <p class="preview-stats">${escapeHtml(statsLine)}</p>
+      </div>
       <button type="button" class="play-btn" id="fold-play-btn">${escapeHtml(buttonText)}</button>
     </main>
   `;

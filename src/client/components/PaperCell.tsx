@@ -56,7 +56,7 @@ export function PaperCell({
         <defs>
           {colorIdx === 0 && (
             <pattern id={`dots-${uid}`} width="11" height="11" patternUnits="userSpaceOnUse">
-              <circle cx="5.5" cy="5.5" r="1.8" fill="#9E2D20" fillOpacity={patternOpacity} />
+              <circle cx="5.5" cy="5.5" r="1.75" fill="#922619" fillOpacity={patternOpacity} />
             </pattern>
           )}
           {colorIdx === 1 && (
@@ -72,8 +72,8 @@ export function PaperCell({
                 y1="0"
                 x2="0"
                 y2="10"
-                stroke="#0B5F59"
-                strokeWidth="2.4"
+                stroke="#0B4F48"
+                strokeWidth="2.3"
                 strokeOpacity={patternOpacity}
               />
             </pattern>
@@ -83,9 +83,9 @@ export function PaperCell({
               <polygon
                 points="7,2.5 11,10.5 3,10.5"
                 fill="none"
-                stroke="#1B2361"
-                strokeWidth="1.5"
-                strokeOpacity={patternOpacity}
+                stroke="#CFD9FC"
+                strokeWidth="1.45"
+                strokeOpacity={highContrast ? 0.56 : 0.34}
               />
             </pattern>
           )}
@@ -93,9 +93,9 @@ export function PaperCell({
             <pattern id={`grain-${uid}`} width="8" height="8" patternUnits="userSpaceOnUse">
               <path
                 d="M0 4h8M4 0v8"
-                stroke="#1F2328"
-                strokeWidth="0.6"
-                strokeOpacity="0.1"
+                stroke="#1B1917"
+                strokeWidth="0.65"
+                strokeOpacity="0.12"
               />
             </pattern>
           )}

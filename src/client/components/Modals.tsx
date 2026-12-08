@@ -9,7 +9,7 @@ import { STRINGS } from '../strings';
 import { PaperCell } from './PaperCell';
 
 function avatarColor(name: string): string {
-  const palette = ['#F26B5B', '#1FA39A', '#D9562F', '#3D4BA8'];
+  const palette = ['#B83A1E', '#136B61', '#8F6208', '#253878'];
   let hash = 0;
   for (let i = 0; i < name.length; i += 1) {
     hash = (hash * 31 + name.charCodeAt(i)) | 0;
@@ -62,7 +62,7 @@ export function HelpModal({
             <span>Ink (triangles)</span>
           </div>
           <div className="legend-item">
-            <div className="legend-swatch"><PaperCell color={1} up="B" compact highContrast={highContrast} /></div>
+            <div className="legend-swatch"><PaperCell color={2} up="B" highContrast={highContrast} /></div>
             <span>Back grain</span>
           </div>
         </div>
@@ -153,7 +153,7 @@ export function StatsModal({
                     <div key={bucket} className="dist-row">
                       <span className="dist-label">{bucket}</span>
                       <div className="dist-bar-wrap">
-                        <div className="dist-bar" style={{ width: count === 0 ? '4%' : `${pct}%` }} />
+                        <div className="dist-bar" style={{ width: count === 0 ? '0%' : `${pct}%` }} />
                       </div>
                       <span className="dist-count">{count}</span>
                     </div>

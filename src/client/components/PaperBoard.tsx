@@ -849,20 +849,43 @@ export function PaperBoard({
                     <div className="swipe-coach-anchor" style={coachArrowStyle}>
                       <svg className="swipe-coach-arrow" viewBox="0 0 120 40" fill="none">
                         <path
-                          d="M20 20 H94"
-                          stroke="currentColor"
-                          strokeWidth="3"
-                          strokeDasharray="5 5"
-                          strokeLinecap="round"
+                          d="M20 20 H95"
+                          stroke="var(--surface)"
+                          strokeWidth="6.5"
+                          strokeLinecap="square"
+                        />
+                        <polyline
+                          points="83,10 97,20 83,30"
+                          stroke="var(--surface)"
+                          strokeWidth="6.5"
+                          strokeLinecap="square"
+                          strokeLinejoin="miter"
                         />
                         <path
-                          d="M84 11 L96 20 L84 29"
+                          d="M20 20 H94"
                           stroke="currentColor"
-                          strokeWidth="3"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
+                          strokeWidth="2.8"
+                          strokeDasharray="6 5"
+                          strokeLinecap="square"
                         />
-                        <circle className="swipe-coach-dot" cx="24" cy="20" r="6" fill="currentColor" />
+                        <polyline
+                          points="84,11 96,20 84,29"
+                          stroke="currentColor"
+                          strokeWidth="2.8"
+                          strokeLinecap="square"
+                          strokeLinejoin="miter"
+                        />
+                        <rect
+                          className="swipe-coach-dot"
+                          x="18"
+                          y="14"
+                          width="12"
+                          height="12"
+                          rx="2"
+                          fill="var(--accent)"
+                          stroke="var(--surface)"
+                          strokeWidth="2"
+                        />
                       </svg>
                     </div>
                   </div>

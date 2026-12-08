@@ -47,8 +47,6 @@ interface ResultCardProps {
   readonly onStats: () => void;
 }
 
-const CONFETTI_COLORS = ['#F26B5B', '#1FA39A', '#F5B700', '#3D4BA8'];
-
 export function ResultCard({
   result,
   streak,
@@ -111,25 +109,21 @@ export function ResultCard({
   const canShareDaily = loggedIn && !isArchive && !isUnlimited;
   const sheetTitle = origamiTitleForSheet(result.puzzleNumber, isUnlimited);
 
+  const scoreLabel =
+    result.gaveUp || result.folds === null
+      ? 'DNF'
+      : `${result.folds} ${result.folds === 1 ? 'fold' : 'folds'}`;
+  const chopLabel =
+    result.gaveUp || result.folds === null
+      ? 'ARCHIVED'
+      : result.stars === 3
+        ? 'PERFECT'
+        : result.stars === 2
+          ? 'CLEAN FOLD'
+          : 'SOLVED';
+
   return (
     <section className="result-card" aria-label="Puzzle result">
-      {showConfetti && !reducedMotion && !result.gaveUp && (
-        <div className="confetti-layer" aria-hidden="true">
-          {Array.from({ length: 24 }, (_, idx) => (
-            <span
-              key={idx}
-              className="confetti-piece"
-              style={{
-                ['--left' as string]: `${((idx * 37) % 94) + 3}%`,
-                ['--delay' as string]: `${(idx % 6) * 65}ms`,
-                ['--rot' as string]: `${(idx * 53) % 360}deg`,
-                background: CONFETTI_COLORS[idx % CONFETTI_COLORS.length],
-              }}
-            />
-          ))}
-        </div>
-      )}
-
       <p className="result-unlimited-tag">
         {isUnlimited
           ? `Unlimited #${result.puzzleNumber} · ${sheetTitle}${result.sizeLabel ? ` · ${result.sizeLabel}` : ''}`
@@ -144,10 +138,14 @@ export function ResultCard({
         ))}
       </div>
 
-      <div className="result-score-display">
-        {result.gaveUp || result.folds === null
-          ? 'DNF'
-          : `${result.folds} ${result.folds === 1 ? 'fold' : 'folds'}`}
+      <div className="result-score-hero">
+        <div className="result-score-display">{scoreLabel}</div>
+        <span
+          className={`result-seal ${showConfetti && !reducedMotion && !result.gaveUp ? 'is-fresh' : ''}`}
+          aria-hidden="true"
+        >
+          {chopLabel}
+        </span>
       </div>
       <p className="result-verdict-line">
         Par {result.par} · <strong>{verdict}</strong>
@@ -251,7 +249,7 @@ export function ResultCard({
                 maxLength={120}
                 value={shareNote}
                 onChange={(e) => onShareNoteChange(e.target.value)}
-                placeholder="Add a spoiler-free thought for the thread (optional)"
+                placeholder="Add a spoiler-free note (optional)"
                 aria-label="Optional thread note"
                 disabled={sharePosting}
               />

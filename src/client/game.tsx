@@ -1075,40 +1075,48 @@ function Game(): React.JSX.Element {
                 }}
               />
             ) : (
-              <div className="action-bar" role="toolbar" aria-label="Paper actions">
-                <button
-                  type="button"
-                  className="secondary-btn with-icon"
-                  onClick={handleUndo}
-                  disabled={session.moves.length === 0 || Boolean(animatingFold) || replayingMoves}
-                >
-                  <UndoIcon />
-                  <span>{STRINGS.undo}</span>
-                </button>
-                <button
-                  type="button"
-                  className="secondary-btn with-icon"
-                  onClick={handleResetRequest}
-                  disabled={session.moves.length === 0 || Boolean(animatingFold) || replayingMoves}
-                >
-                  <ResetIcon />
-                  <span>{STRINGS.reset}</span>
-                </button>
-                <button
-                  type="button"
-                  className={`secondary-btn with-icon ${flippedView ? 'is-toggled' : ''}`}
-                  aria-pressed={flippedView}
-                  onClick={() => {
-                    dismissSwipeCoach();
-                    setFlippedView((v) => !v);
-                    setSelectedCrease(null);
-                  }}
-                  disabled={Boolean(animatingFold) || replayingMoves}
-                >
-                  <FlipViewIcon />
-                  <span>{flippedView ? STRINGS.exitFlip : STRINGS.flipView}</span>
-                </button>
-              </div>
+              <>
+                <div className="action-bar" role="toolbar" aria-label="Paper actions">
+                  <button
+                    type="button"
+                    className="secondary-btn with-icon"
+                    title="Undo (U)"
+                    onClick={handleUndo}
+                    disabled={session.moves.length === 0 || Boolean(animatingFold) || replayingMoves}
+                  >
+                    <UndoIcon />
+                    <span>{STRINGS.undo}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="secondary-btn with-icon"
+                    title="Reset (R)"
+                    onClick={handleResetRequest}
+                    disabled={session.moves.length === 0 || Boolean(animatingFold) || replayingMoves}
+                  >
+                    <ResetIcon />
+                    <span>{STRINGS.reset}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`secondary-btn with-icon ${flippedView ? 'is-toggled' : ''}`}
+                    title={flippedView ? 'Front view (F)' : 'Flip view (F)'}
+                    aria-pressed={flippedView}
+                    onClick={() => {
+                      dismissSwipeCoach();
+                      setFlippedView((v) => !v);
+                      setSelectedCrease(null);
+                    }}
+                    disabled={Boolean(animatingFold) || replayingMoves}
+                  >
+                    <FlipViewIcon />
+                    <span>{flippedView ? STRINGS.exitFlip : STRINGS.flipView}</span>
+                  </button>
+                </div>
+                <p className="desktop-kbd-legend" aria-hidden="true">
+                  [U] UNDO · [R] RESET · [F] FLIP · [SHIFT] TUCK · [1–4] CREASE
+                </p>
+              </>
             )}
           </div>
         </>
