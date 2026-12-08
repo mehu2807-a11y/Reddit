@@ -180,15 +180,23 @@ export function StatsModal({
 
 export function LeaderboardModal({
   board,
+  puzzleNumber,
   entries,
   loading,
+  error,
+  loggedIn = true,
   onSelectBoard,
+  onRefresh,
   onClose,
 }: {
   readonly board: LeaderboardBoard;
+  readonly puzzleNumber?: number;
   readonly entries: readonly LeaderboardEntry[];
   readonly loading: boolean;
+  readonly error?: string | null;
+  readonly loggedIn?: boolean;
   readonly onSelectBoard: (board: LeaderboardBoard) => void;
+  readonly onRefresh?: () => void;
   readonly onClose: () => void;
 }): React.JSX.Element {
   const tabs: readonly { id: LeaderboardBoard; label: string }[] = [
@@ -196,30 +204,57 @@ export function LeaderboardModal({
     { id: 'unlimited', label: 'Unlimited' },
     { id: 'week', label: 'This week' },
     { id: 'streak', label: 'Streaks' },
+    { id: 'practice', label: 'Practice' },
   ];
 
   const formatScore = (entry: LeaderboardEntry): string => {
     if (board === 'streak') return `${entry.streak ?? entry.score}d`;
-    if (board === 'unlimited') {
+    if (board === 'unlimited' || board === 'week') {
       const stars = `${entry.totalStars ?? 0}★`;
-      return entry.solvedCount !== undefined ? `${stars} · ${entry.solvedCount} solved` : stars;
+      return board === 'unlimited' && entry.solvedCount !== undefined
+        ? `${stars} · ${entry.solvedCount} solved`
+        : stars;
     }
-    if (board === 'week') return `${entry.totalStars ?? 0}★`;
     const folds = entry.folds ?? 0;
+    if (board === 'practice') {
+      return `${folds} ${folds === 1 ? 'fold' : 'folds'}`;
+    }
     const secs = ((entry.timeMs ?? 0) / 1000).toFixed(1);
     return `${folds} ${folds === 1 ? 'fold' : 'folds'} · ${secs}s`;
   };
+
+  const baseNote = STRINGS.leaderboardNotes[board] ?? '';
+  const explainText =
+    (board === 'today' || board === 'practice') && puzzleNumber !== undefined
+      ? `Fold #${puzzleNumber} · ${baseNote}`
+      : baseNote;
 
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-sheet" role="dialog" aria-modal="true" aria-label="Leaderboard" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h2>Leaderboard</h2>
-          <span className="tip-wrap tip-right" data-tip="Close">
-            <button type="button" className="icon-btn" onClick={onClose} aria-label="Close leaderboard" title="Close">
-              ✕
-            </button>
-          </span>
+          <div className="modal-header-actions">
+            {onRefresh && (
+              <span className="tip-wrap tip-right" data-tip="Refresh">
+                <button
+                  type="button"
+                  className="icon-btn"
+                  onClick={onRefresh}
+                  disabled={loading}
+                  aria-label="Refresh leaderboard"
+                  title="Refresh"
+                >
+                  ↻
+                </button>
+              </span>
+            )}
+            <span className="tip-wrap tip-right" data-tip="Close">
+              <button type="button" className="icon-btn" onClick={onClose} aria-label="Close leaderboard" title="Close">
+                ✕
+              </button>
+            </span>
+          </div>
         </div>
 
         <div className="lb-tabs" role="tablist">
@@ -237,11 +272,23 @@ export function LeaderboardModal({
           ))}
         </div>
 
-        <p className="lb-explain">{STRINGS.leaderboardNotes[board] ?? ''}</p>
+        <p className="lb-explain">{explainText}</p>
+        {!loggedIn && (
+          <p className="modal-muted">Log in to Reddit to submit scores to the leaderboard.</p>
+        )}
 
         <div className="lb-list">
           {loading ? (
             <div className="skeleton-box" />
+          ) : error ? (
+            <div className="result-sync-warning" role="alert">
+              <p className="error-inline">{error}</p>
+              {onRefresh && (
+                <button type="button" className="secondary-btn" onClick={onRefresh}>
+                  {STRINGS.retry}
+                </button>
+              )}
+            </div>
           ) : entries.length === 0 ? (
             <p className="modal-muted">No entries on this board yet.</p>
           ) : (

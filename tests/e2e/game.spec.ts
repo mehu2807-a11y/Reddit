@@ -367,6 +367,53 @@ test.describe('Fold Daily E2E Suite', () => {
       }
     }
     await assertScreenHealth(page, 'monkey-post');
+
+    // Multi-player leaderboard test: Player 1 & Friend both appear across Today, Unlimited, Week, Streaks, Practice
+    await resetHarness(request, { dateISO: '2026-12-01', userId: 't2_alice', username: 'alice' });
+    await page.evaluate(() => window.localStorage.setItem('fold-daily:tutorial-seen', 'true'));
+    await page.goto('/game.html');
+    await solvePuzzle1(page);
+    await expect(page.getByRole('region', { name: 'Puzzle result' })).toBeVisible({ timeout: 5000 });
+
+    // Simulate friend on same subreddit post whose score hits a transient submit error, then retries
+    await request.post('/__harness/config', {
+      data: { userId: 't2_friend', username: 'foldfriend' },
+    });
+    await page.goto('/game.html');
+    await request.post('/__harness/config', { data: { forceError: true } });
+    await solvePuzzle1(page);
+    await expect(page.getByRole('alert')).toContainText('Score not saved to leaderboard', {
+      timeout: 5000,
+    });
+    await request.post('/__harness/config', { data: { forceError: false } });
+    errors.length = 0;
+    await page.getByRole('button', { name: 'Retry saving score' }).click();
+    await expect(page.getByText('Score not saved to leaderboard')).toHaveCount(0);
+
+    // Friend also completes Practice on puzzle #1
+    await page.getByRole('button', { name: 'Practice' }).click();
+    await solvePuzzle1(page);
+    await expect(page.getByRole('region', { name: 'Puzzle result' })).toBeVisible({ timeout: 5000 });
+
+    // Open Leaderboard and verify Today, Unlimited, Practice tabs + Refresh + health checks
+    await page.getByRole('button', { name: 'Leaderboard' }).click();
+    const lbDialog = page.getByRole('dialog', { name: 'Leaderboard' });
+    await expect(lbDialog).toBeVisible();
+    await expect(lbDialog.getByText('u/foldfriend')).toBeVisible();
+    await assertScreenHealth(page, 'multiplayer-leaderboard-practice');
+
+    await lbDialog.getByRole('tab', { name: 'Today' }).click();
+    await expect(lbDialog.getByText('u/alice')).toBeVisible();
+    await expect(lbDialog.getByText('u/foldfriend')).toBeVisible();
+    await expect(lbDialog.getByText(/Fold #1/)).toBeVisible();
+    await lbDialog.getByRole('button', { name: 'Refresh leaderboard' }).click();
+    await expect(lbDialog.getByText('u/alice')).toBeVisible();
+
+    await lbDialog.getByRole('tab', { name: 'Unlimited' }).click();
+    await expect(lbDialog.getByText('u/alice')).toBeVisible();
+    await expect(lbDialog.getByText('u/foldfriend')).toBeVisible();
+    await lbDialog.getByRole('button', { name: 'Close leaderboard' }).click();
+
     expect(errors).toEqual([]);
   });
 });

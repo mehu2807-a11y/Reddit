@@ -165,23 +165,30 @@ async function resolvePuzzleContext(
   };
 }
 
-async function resolveUsername(context: ApiRequestContext): Promise<string> {
-  if (context.username) return context.username;
+async function resolveUsername(
+  context: ApiRequestContext,
+): Promise<{ username: string; isVerified: boolean }> {
+  if (context.username && context.username.length > 0) {
+    return { username: context.username, isVerified: true };
+  }
   if (context.reddit?.getCurrentUsername) {
     try {
       const fetched = await context.reddit.getCurrentUsername();
-      if (fetched) return fetched;
+      if (fetched && fetched.length > 0) {
+        return { username: fetched, isVerified: true };
+      }
     } catch {
       // Non-fatal fallback
     }
   }
-  return context.userId ?? 'player';
+  return { username: context.userId ?? 'player', isVerified: false };
 }
 
 async function ensureUser(
   store: FoldStore,
   userId: string,
   username?: string,
+  isVerified = true,
 ): Promise<StoredUser> {
   let user = await store.getUser(userId);
   if (!user) {
@@ -210,11 +217,14 @@ async function ensureUser(
     };
     await store.setUser(userId, user);
   }
-  if (username && username.length > 0) {
-    await store.setUsername(userId, username);
-    if (user.username !== username) {
-      await store.setUser(userId, { username });
-      user = { ...user, username };
+  const hasRealStoredName =
+    Boolean(user.username) && user.username !== userId && user.username !== 'player';
+  const effectiveName = isVerified || !hasRealStoredName ? username : user.username;
+  if (effectiveName && effectiveName.length > 0) {
+    await store.setUsername(userId, effectiveName);
+    if (user.username !== effectiveName) {
+      await store.setUser(userId, { username: effectiveName });
+      user = { ...user, username: effectiveName };
     }
   }
   return user;
@@ -281,9 +291,9 @@ export async function initHandler(context: ApiRequestContext): Promise<ApiRespon
       });
     }
 
-    const resolvedName = await resolveUsername(context);
+    const identity = await resolveUsername(context);
     const [user, result, inProgress] = await Promise.all([
-      ensureUser(context.store, context.userId, resolvedName),
+      ensureUser(context.store, context.userId, identity.username, identity.isVerified),
       context.store.getResult(n, context.userId),
       context.store.getInProgress(n, context.userId),
     ]);
@@ -301,7 +311,7 @@ export async function initHandler(context: ApiRequestContext): Promise<ApiRespon
       tutorials,
       user: {
         loggedIn: true,
-        username: user.username || resolvedName,
+        username: user.username || identity.username,
         settings: {
           sound: user.sound,
           reducedMotion: user.reducedMotion,
@@ -363,11 +373,11 @@ export async function officialStartHandler(
     }
 
     const startTime = context.store.now();
-    const resolvedName = await resolveUsername(context);
+    const identity = await resolveUsername(context);
     await Promise.all([
       context.store.setStartTime(n, context.userId, startTime),
       context.store.setInProgress(n, context.userId, { folds: [], startedAt: startTime }),
-      ensureUser(context.store, context.userId, resolvedName),
+      ensureUser(context.store, context.userId, identity.username, identity.isVerified),
     ]);
 
     return ok({ startTime, folds: [] });
@@ -462,14 +472,14 @@ export async function officialSubmitHandler(
     const existing = await context.store.getResult(n, context.userId);
     if (existing) return err('ALREADY_PLAYED', 'Already played today');
 
-    const startTime = await context.store.getStartTime(n, context.userId);
+    const storedStartTime = await context.store.getStartTime(n, context.userId);
     const todayN = Math.max(1, puzzleNumberForDate(new Date(context.store.now())));
-    if (startTime === null) {
-      if (n !== todayN) {
-        return err('BAD_INPUT', 'Official runs are only available for today’s puzzle');
-      }
-      return err('BAD_INPUT', 'No run in progress');
+    if (storedStartTime === null && n !== todayN) {
+      return err('BAD_INPUT', 'Official runs are only available for today’s puzzle');
     }
+    const inProgress =
+      storedStartTime === null ? await context.store.getInProgress(n, context.userId) : null;
+    const startTime = storedStartTime ?? inProgress?.startedAt ?? context.store.now();
 
     const gaveUp = parsed.data.giveUp === true;
     const folds = parsed.data.folds as Fold[];
@@ -487,8 +497,13 @@ export async function officialSubmitHandler(
     const elapsedMs = Math.max(0, context.store.now() - startTime);
     const stars = foldStars(folds.length, puzzle.par, gaveUp);
 
-    const resolvedName = await resolveUsername(context);
-    const user = await ensureUser(context.store, context.userId, resolvedName);
+    const identity = await resolveUsername(context);
+    const user = await ensureUser(
+      context.store,
+      context.userId,
+      identity.username,
+      identity.isVerified,
+    );
     const streakTransition = advanceStreak(
       {
         curStreak: user.curStreak,
@@ -613,6 +628,7 @@ export async function practiceSubmitHandler(
   ApiResponse<{
     result: { folds: number; par: number; stars: 0 | 1 | 2 | 3; starString: string };
     rank: number;
+    totalPlayers: number;
   }>
 > {
   try {
@@ -637,8 +653,8 @@ export async function practiceSubmitHandler(
       return err('NOT_SOLVED', 'Submitted folds do not solve the puzzle');
     }
 
-    const resolvedName = await resolveUsername(context);
-    await ensureUser(context.store, context.userId, resolvedName);
+    const identity = await resolveUsername(context);
+    await ensureUser(context.store, context.userId, identity.username, identity.isVerified);
 
     const foldCount = folds.length;
     const stars = foldStars(foldCount, puzzle.par);
@@ -647,12 +663,17 @@ export async function practiceSubmitHandler(
     if (isArchive) {
       await context.store.addToArchiveLeaderboard(n, context.userId, composite);
     }
-    const entries = await context.store.getLeaderboard(n, context.userId, 'practice');
-    const rank = entries.find((entry) => entry.uid === context.userId)?.rank ?? 0;
+    const [entries, lbRank] = await Promise.all([
+      context.store.getLeaderboard(n, context.userId, 'practice'),
+      context.store.getRankInBoard(n, context.userId, 'practice'),
+    ]);
+    const rank = lbRank?.rank ?? entries.find((entry) => entry.uid === context.userId)?.rank ?? 0;
+    const totalPlayers = lbRank?.total ?? entries.length;
 
     return ok({
       result: { folds: foldCount, par: puzzle.par, stars, starString: starGlyphs(stars) },
       rank,
+      totalPlayers,
     });
   } catch (error) {
     console.error('Fold practiceSubmit error:', error);
@@ -666,8 +687,13 @@ export async function unlimitedNextHandler(
   try {
     let user: StoredUser | null = null;
     if (context.userId) {
-      const resolvedName = await resolveUsername(context);
-      user = await ensureUser(context.store, context.userId, resolvedName);
+      const identity = await resolveUsername(context);
+      user = await ensureUser(
+        context.store,
+        context.userId,
+        identity.username,
+        identity.isVerified,
+      );
     }
 
     const rawLevel = context.query?.level;
@@ -725,8 +751,13 @@ export async function unlimitedSubmitHandler(
       return err('NOT_SOLVED', 'Submitted folds do not solve the puzzle');
     }
 
-    const resolvedName = await resolveUsername(context);
-    const user = await ensureUser(context.store, context.userId, resolvedName);
+    const identity = await resolveUsername(context);
+    const user = await ensureUser(
+      context.store,
+      context.userId,
+      identity.username,
+      identity.isVerified,
+    );
     if (level > user.unlimitedSolved + 1) {
       return err('BAD_INPUT', `Solve level ${user.unlimitedSolved + 1} next`);
     }
@@ -820,7 +851,7 @@ export async function unlimitedSubmitHandler(
 
 export async function leaderboardHandler(
   context: ApiRequestContext,
-): Promise<ApiResponse<{ board: LeaderboardBoard; entries: readonly unknown[] }>> {
+): Promise<ApiResponse<{ board: LeaderboardBoard; puzzleNumber: number; entries: readonly unknown[] }>> {
   try {
     const parsed = leaderboardSchema.safeParse(context.query ?? {});
     if (!parsed.success) return err('BAD_INPUT', 'Invalid query');
@@ -841,7 +872,7 @@ export async function leaderboardHandler(
       context.userId ?? null,
       parsed.data.board,
     );
-    return ok({ board: parsed.data.board, entries });
+    return ok({ board: parsed.data.board, puzzleNumber: n, entries });
   } catch (error) {
     console.error('Fold leaderboard error:', error);
     return err('BAD_INPUT', 'Failed to get leaderboard');
@@ -851,11 +882,16 @@ export async function leaderboardHandler(
 export async function statsHandler(context: ApiRequestContext): Promise<ApiResponse<unknown>> {
   try {
     if (!context.userId) return err('NOT_LOGGED_IN', 'Must be logged in');
-    const resolvedName = await resolveUsername(context);
-    const user = await ensureUser(context.store, context.userId, resolvedName);
+    const identity = await resolveUsername(context);
+    const user = await ensureUser(
+      context.store,
+      context.userId,
+      identity.username,
+      identity.isVerified,
+    );
     const rank = foldRankInfo(user.totalStars);
     return ok({
-      username: user.username || resolvedName,
+      username: user.username || identity.username,
       played: user.played,
       finished: user.finished,
       perfects: user.perfects,
@@ -884,8 +920,13 @@ export async function settingsHandler(
     const parsed = settingsSchema.safeParse(context.body);
     if (!parsed.success) return err('BAD_INPUT', 'Invalid settings');
 
-    const resolvedName = await resolveUsername(context);
-    const existing = await ensureUser(context.store, context.userId, resolvedName);
+    const identity = await resolveUsername(context);
+    const existing = await ensureUser(
+      context.store,
+      context.userId,
+      identity.username,
+      identity.isVerified,
+    );
     await context.store.setUser(context.userId, parsed.data);
     const updatedUser: StoredUser = {
       ...existing,

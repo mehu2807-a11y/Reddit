@@ -40,6 +40,9 @@ interface ResultCardProps {
   readonly sharePosting: boolean;
   readonly sharePermalink: string | null;
   readonly shareError: string | null;
+  readonly submitError?: string | null;
+  readonly retryingSubmit?: boolean;
+  readonly onRetrySubmit?: () => void;
   readonly onPostComment: () => void;
   readonly onNextPuzzle: () => void;
   readonly onPractice: () => void;
@@ -72,6 +75,9 @@ export function ResultCard({
   sharePosting,
   sharePermalink,
   shareError,
+  submitError,
+  retryingSubmit = false,
+  onRetrySubmit,
   onPostComment,
   onNextPuzzle,
   onPractice,
@@ -282,6 +288,22 @@ export function ResultCard({
                 </button>
               </div>
             </>
+          )}
+        </div>
+      )}
+
+      {submitError && (
+        <div className="result-sync-warning" role="alert">
+          <p className="error-inline">Score not saved to leaderboard: {submitError}</p>
+          {onRetrySubmit && (
+            <button
+              type="button"
+              className="secondary-btn"
+              onClick={onRetrySubmit}
+              disabled={retryingSubmit}
+            >
+              {retryingSubmit ? 'Saving…' : 'Retry saving score'}
+            </button>
           )}
         </div>
       )}

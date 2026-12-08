@@ -434,6 +434,58 @@ describe('Fold API & Internal Routes', () => {
       totalStars: 6,
     });
 
+    // Leaderboard also exposes puzzleNumber and practice entries cleanly
+    const practiceRes = await practiceSubmitHandler({
+      userId: 'u_carol',
+      username: 'carol',
+      postId: 't3_p1',
+      body: { folds: generateDailyPuzzle(1).solution },
+      store,
+      reddit,
+    });
+    expect(practiceRes.ok).toBe(true);
+    expect(practiceRes.data?.rank).toBe(1);
+    expect(practiceRes.data?.totalPlayers).toBe(1);
+
+    const practiceLb = await leaderboardHandler({
+      postId: 't3_p1',
+      query: { board: 'practice' },
+      store,
+    });
+    expect(practiceLb.ok).toBe(true);
+    expect(practiceLb.data?.puzzleNumber).toBe(1);
+    expect((practiceLb.data?.entries[0] as { username: string }).username).toBe('carol');
+
+    // Official submit succeeds for today's non-archive puzzle even if official/start was missed,
+    // and verified username persists across requests without username header.
+    const day1 = generateDailyPuzzle(1);
+    await initHandler({
+      userId: 'u_friend',
+      username: 'friend_user',
+      postData: { puzzleNumber: 1, isArchive: false },
+      postId: 't3_p1',
+      store,
+      reddit: { ...reddit, getCurrentUsername: () => Promise.resolve(undefined) },
+    });
+    const noStartSubmit = await officialSubmitHandler({
+      userId: 'u_friend',
+      postData: { puzzleNumber: 1, isArchive: false },
+      postId: 't3_p1',
+      body: { folds: day1.solution },
+      store,
+      reddit: { ...reddit, getCurrentUsername: () => Promise.resolve(undefined) },
+    });
+    expect(noStartSubmit.ok).toBe(true);
+
+    const todayAll = await leaderboardHandler({
+      postId: 't3_p1',
+      query: { board: 'today' },
+      store,
+    });
+    expect(
+      (todayAll.data?.entries as { username: string }[]).map((e) => e.username),
+    ).toContain('friend_user');
+
     // Procedural daily puzzle works past day 400 with no bundle cap
     const day405 = generateDailyPuzzle(405);
     expect(day405.n).toBe(405);

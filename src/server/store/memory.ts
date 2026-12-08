@@ -248,7 +248,15 @@ export class MemoryFoldStore implements FoldStore {
     currentUid: string | null,
   ): LeaderboardEntry {
     const names = this.hashes.get('fold:names');
-    const username = names?.get(entry.member) ?? entry.member;
+    const userMap = this.hashes.get(`fold:u:${entry.member}`);
+    const mappedName = names?.get(entry.member);
+    const savedName = userMap?.get('username');
+    const username =
+      mappedName && mappedName.length > 0
+        ? mappedName
+        : savedName && savedName.length > 0
+          ? savedName
+          : entry.member;
     if (board === 'streak') {
       return {
         rank,

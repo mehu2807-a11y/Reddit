@@ -235,7 +235,7 @@ export class RedisFoldStore implements FoldStore {
     if (board === 'today') return lbKey(n);
     if (board === 'unlimited') return allLbKey();
     if (board === 'practice') return plbKey(n);
-    if (board === 'week') return weekLbKey(isoWeekForDate(new Date()));
+    if (board === 'week') return weekLbKey(isoWeekForDate(new Date(this.now())));
     return streakLbKey();
   }
 
@@ -300,20 +300,52 @@ export class RedisFoldStore implements FoldStore {
       }
     }
 
-    const [nameValues, solvedRaw] = await Promise.all([
-      members.length > 0 ? redis.hMGet(namesKey(), members) : Promise.resolve([]),
+    let nameValues: (string | null)[] = [];
+    if (members.length > 0) {
+      try {
+        nameValues = (await redis.hMGet(namesKey(), members)) ?? [];
+      } catch {
+        nameValues = [];
+      }
+    }
+
+    const solvedRaw =
       board === 'unlimited' && members.length > 0
-        ? Promise.all(members.map((member) => redis.hGet(userKey(member), 'finished')))
-        : Promise.resolve([]),
-    ]);
+        ? await Promise.all(
+            members.map((member) => redis.hGet(userKey(member), 'finished').catch(() => undefined)),
+          )
+        : [];
+
     const nameMap = new Map<string, string>();
     const solvedMap = new Map<string, number>();
+    const missingNameMembers: string[] = [];
     members.forEach((member, idx) => {
       const resolved = nameValues[idx];
-      if (resolved) nameMap.set(member, resolved);
+      if (resolved && resolved.length > 0) {
+        nameMap.set(member, resolved);
+      } else {
+        missingNameMembers.push(member);
+      }
       const solvedVal = solvedRaw[idx];
-      if (solvedVal !== undefined) solvedMap.set(member, parseInt(solvedVal, 10));
+      if (solvedVal !== undefined) {
+        const parsedSolved = parseInt(solvedVal, 10);
+        if (!Number.isNaN(parsedSolved)) solvedMap.set(member, parsedSolved);
+      }
     });
+
+    if (missingNameMembers.length > 0) {
+      const fallbackNames = await Promise.all(
+        missingNameMembers.map((member) =>
+          redis.hGet(userKey(member), 'username').catch(() => undefined),
+        ),
+      );
+      missingNameMembers.forEach((member, idx) => {
+        const resolved = fallbackNames[idx];
+        if (resolved && resolved.length > 0) {
+          nameMap.set(member, resolved);
+        }
+      });
+    }
 
     const entries: LeaderboardEntry[] = top.map((entry, idx) =>
       this.formatEntry(

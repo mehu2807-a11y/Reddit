@@ -34,7 +34,7 @@ export const STRINGS = {
     unlimited: 'Career stars across every solved sheet.',
     week: 'Stars earned this UTC week.',
     streak: 'Longest consecutive daily streak.',
-    practice: 'Best practice folds on today’s sheet.',
+    practice: 'Best practice folds on this sheet.',
   } as Record<string, string>,
   close: 'Close',
   cancel: 'Cancel',

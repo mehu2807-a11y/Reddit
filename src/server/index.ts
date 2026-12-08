@@ -52,7 +52,16 @@ const redditApiAdapter: RedditApiAdapter = {
   removeUserFlair: async (subredditName, username) => {
     await reddit.removeUserFlair(subredditName, username);
   },
-  getCurrentUsername: async () => reddit.getCurrentUsername(),
+  getCurrentUsername: async () => {
+    const direct = await reddit.getCurrentUsername();
+    if (direct) return direct;
+    try {
+      const currentUser = await reddit.getCurrentUser();
+      return currentUser?.username;
+    } catch {
+      return undefined;
+    }
+  },
 };
 
 const internalRedditAdapter: InternalRedditAdapter = {

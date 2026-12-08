@@ -18,6 +18,6 @@
       "@server/*": ["src/server/*"]
     }
   },
-  "include": ["src/server", "src/shared"],
-  "exclude": ["node_modules", "dist", "build", "src/client", "tests", "harness"]
+  "include": ["src/server", "src/shared", "tests/server/redis-store.test.ts"],
+  "exclude": ["node_modules", "dist", "build", "src/client", "harness"]
 }

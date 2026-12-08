@@ -135,17 +135,29 @@ function Game(): React.JSX.Element {
   const [showLeaderboard, setShowLeaderboard] = useState(false);
   const [leaderboardTab, setLeaderboardTab] = useState<LeaderboardBoard>('today');
   const [leaderboardEntries, setLeaderboardEntries] = useState<readonly LeaderboardEntry[]>([]);
+  const [leaderboardPuzzleNumber, setLeaderboardPuzzleNumber] = useState<number | undefined>(
+    undefined,
+  );
+  const [leaderboardError, setLeaderboardError] = useState<string | null>(null);
   const [leaderboardLoading, setLeaderboardLoading] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [sharePosting, setSharePosting] = useState(false);
   const [shareNote, setShareNote] = useState('');
   const [sharePermalink, setSharePermalink] = useState<string | null>(null);
   const [shareError, setShareError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [retryingSubmit, setRetryingSubmit] = useState(false);
   const [confirmAction, setConfirmAction] = useState<'reset' | 'giveUp' | null>(null);
 
   const officialStarted = useRef(false);
   const startPromiseRef = useRef<Promise<void> | null>(null);
   const submittingRef = useRef(false);
+  const pendingSubmitRef = useRef<{
+    kind: 'official' | 'unlimited' | 'practice';
+    moves: readonly Fold[];
+    totalCount: number;
+    unlimitedLevel?: number;
+  } | null>(null);
   const replayTimersRef = useRef<number[]>([]);
 
   const clearReplayTimers = useCallback(() => {
@@ -214,6 +226,8 @@ function Game(): React.JSX.Element {
       setOfficialResult(data.user.todayResult ?? null);
       setPracticeResult(null);
       setPracticeMode(!data.isToday || data.isArchive);
+      setSubmitError(null);
+      pendingSubmitRef.current = null;
       setAnnouncement('');
 
       const hasPlayedBefore = (data.user.stats?.played ?? 0) > 0;
@@ -336,6 +350,128 @@ function Game(): React.JSX.Element {
     [init, officialResult, practiceMode, unlimitedMode, ensureOfficialStarted],
   );
 
+  const submitRunToServer = useCallback(
+    async (payload: {
+      kind: 'official' | 'unlimited' | 'practice';
+      moves: readonly Fold[];
+      totalCount: number;
+      unlimitedLevel?: number;
+    }): Promise<number | undefined> => {
+      if (!init) return undefined;
+      if (payload.kind === 'unlimited' && payload.unlimitedLevel !== undefined) {
+        const submitUnlimited = () =>
+          api<UnlimitedSubmitPayload>('/api/unlimited/submit', {
+            method: 'POST',
+            body: JSON.stringify({
+              level: payload.unlimitedLevel,
+              folds: payload.moves,
+            }),
+          });
+
+        let data: UnlimitedSubmitPayload;
+        try {
+          data = await submitUnlimited();
+        } catch {
+          await new Promise((resolve) => window.setTimeout(resolve, 1100));
+          data = await submitUnlimited();
+        }
+        setUnlimitedResult(data.result);
+        setUnlimitedRank({ rank: data.rank, total: data.totalPlayers });
+        setTotalCareerStars(data.totalStars);
+        setUnlimitedSolvedCount(data.unlimitedSolved);
+        pendingSubmitRef.current = null;
+        setSubmitError(null);
+        return data.unlimitedSolved;
+      }
+
+      if (payload.kind === 'official') {
+        await ensureOfficialStarted();
+        const submitOfficial = () =>
+          api<{
+            result: FoldResultSummary;
+            rank: number | null;
+            totalPlayers: number;
+            community: CommunityStats;
+            streak: { current: number; max: number; freezes: number; freezeUsed: boolean };
+          }>('/api/official/submit', {
+            method: 'POST',
+            body: JSON.stringify({
+              folds: payload.moves,
+              totalFoldsIncludingUndone: payload.totalCount,
+            }),
+          });
+
+        let data: Awaited<ReturnType<typeof submitOfficial>>;
+        try {
+          data = await submitOfficial();
+        } catch {
+          await new Promise((resolve) => window.setTimeout(resolve, 1100));
+          await ensureOfficialStarted();
+          data = await submitOfficial();
+        }
+        setOfficialResult(data.result);
+        setCommunity(data.community);
+        setStreakCount(data.streak.current);
+        setFreezeUsed(data.streak.freezeUsed);
+        setRankInfo({ rank: data.rank, total: data.totalPlayers });
+        setTotalCareerStars((prev) => (prev ?? 0) + data.result.stars);
+        pendingSubmitRef.current = null;
+        setSubmitError(null);
+        return undefined;
+      }
+
+      const submitPractice = () =>
+        api<{
+          result: { folds: number; par: number; stars: 0 | 1 | 2 | 3; starString: string };
+          rank: number;
+          totalPlayers?: number;
+        }>('/api/practice/submit', {
+          method: 'POST',
+          body: JSON.stringify({ folds: payload.moves }),
+        });
+
+      let data: Awaited<ReturnType<typeof submitPractice>>;
+      try {
+        data = await submitPractice();
+      } catch {
+        await new Promise((resolve) => window.setTimeout(resolve, 1100));
+        data = await submitPractice();
+      }
+      const summary: FoldResultSummary = {
+        puzzleNumber: init.puzzleNumber,
+        folds: data.result.folds,
+        par: data.result.par,
+        elapsedMs: 0,
+        gaveUp: false,
+        stars: data.result.stars,
+        starString: data.result.starString,
+      };
+      if (practiceMode) {
+        setPracticeResult(summary);
+      } else {
+        setOfficialResult(summary);
+      }
+      setRankInfo({ rank: data.rank || null, total: data.totalPlayers ?? 0 });
+      pendingSubmitRef.current = null;
+      setSubmitError(null);
+      return undefined;
+    },
+    [init, ensureOfficialStarted, practiceMode],
+  );
+
+  const handleRetrySubmit = useCallback(async () => {
+    const pending = pendingSubmitRef.current;
+    if (!pending || retryingSubmit) return;
+    setRetryingSubmit(true);
+    try {
+      await submitRunToServer(pending);
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : 'Unable to reach leaderboard server');
+    } finally {
+      setRetryingSubmit(false);
+    }
+  }, [retryingSubmit, submitRunToServer]);
+
   const finalizeWin = useCallback(
     async (finalSession: FoldSession, totalCount: number) => {
       if (!init || submittingRef.current) return;
@@ -343,6 +479,25 @@ function Game(): React.JSX.Element {
       const isUnlimitedRun = unlimitedMode && Boolean(unlimitedPuzzle) && !practiceMode;
       const isOfficialRun =
         !unlimitedMode && init.isToday && init.user.loggedIn && !officialResult && !practiceMode;
+      const pendingPayload =
+        isUnlimitedRun && unlimitedPuzzle
+          ? {
+              kind: 'unlimited' as const,
+              moves: finalSession.moves,
+              totalCount,
+              unlimitedLevel: unlimitedPuzzle.level,
+            }
+          : isOfficialRun
+            ? {
+                kind: 'official' as const,
+                moves: finalSession.moves,
+                totalCount,
+              }
+            : {
+                kind: 'practice' as const,
+                moves: finalSession.moves,
+                totalCount,
+              };
 
       const makeLocalSummary = (): FoldResultSummary => {
         const targetPar = unlimitedMode && unlimitedPuzzle ? unlimitedPuzzle.par : init.par;
@@ -364,95 +519,10 @@ function Game(): React.JSX.Element {
         playWinSound(settings.sound);
         vibrateWin(settings.reducedMotion);
         setShowConfetti(true);
+        setSubmitError(null);
 
-        if (isUnlimitedRun && unlimitedPuzzle) {
-          if (init.user.loggedIn) {
-            const submitUnlimited = () =>
-              api<UnlimitedSubmitPayload>('/api/unlimited/submit', {
-                method: 'POST',
-                body: JSON.stringify({
-                  level: unlimitedPuzzle.level,
-                  folds: finalSession.moves,
-                }),
-              });
-
-            let data: UnlimitedSubmitPayload;
-            try {
-              data = await submitUnlimited();
-            } catch {
-              await new Promise((resolve) => window.setTimeout(resolve, 1100));
-              data = await submitUnlimited();
-            }
-            setUnlimitedResult(data.result);
-            setUnlimitedRank({ rank: data.rank, total: data.totalPlayers });
-            setTotalCareerStars(data.totalStars);
-            setUnlimitedSolvedCount(data.unlimitedSolved);
-          } else {
-            setUnlimitedResult(makeLocalSummary());
-          }
-        } else if (isOfficialRun) {
-          await ensureOfficialStarted();
-          const submitOfficial = () =>
-            api<{
-              result: FoldResultSummary;
-              rank: number | null;
-              totalPlayers: number;
-              community: CommunityStats;
-              streak: { current: number; max: number; freezes: number; freezeUsed: boolean };
-            }>('/api/official/submit', {
-              method: 'POST',
-              body: JSON.stringify({
-                folds: finalSession.moves,
-                totalFoldsIncludingUndone: totalCount,
-              }),
-            });
-
-          let data: Awaited<ReturnType<typeof submitOfficial>>;
-          try {
-            data = await submitOfficial();
-          } catch {
-            await new Promise((resolve) => window.setTimeout(resolve, 1100));
-            data = await submitOfficial();
-          }
-          setOfficialResult(data.result);
-          setCommunity(data.community);
-          setStreakCount(data.streak.current);
-          setFreezeUsed(data.streak.freezeUsed);
-          setRankInfo({ rank: data.rank, total: data.totalPlayers });
-          setTotalCareerStars((prev) => (prev ?? 0) + data.result.stars);
-        } else if (init.user.loggedIn && !unlimitedMode) {
-          const submitPractice = () =>
-            api<{
-              result: { folds: number; par: number; stars: 0 | 1 | 2 | 3; starString: string };
-              rank: number;
-            }>('/api/practice/submit', {
-              method: 'POST',
-              body: JSON.stringify({ folds: finalSession.moves }),
-            });
-
-          let data: Awaited<ReturnType<typeof submitPractice>>;
-          try {
-            data = await submitPractice();
-          } catch {
-            await new Promise((resolve) => window.setTimeout(resolve, 1100));
-            data = await submitPractice();
-          }
-          const summary: FoldResultSummary = {
-            puzzleNumber: init.puzzleNumber,
-            folds: data.result.folds,
-            par: data.result.par,
-            elapsedMs: 0,
-            gaveUp: false,
-            stars: data.result.stars,
-            starString: data.result.starString,
-          };
-          if (practiceMode) {
-            setPracticeResult(summary);
-          } else {
-            setOfficialResult(summary);
-          }
-          setRankInfo({ rank: data.rank || null, total: 0 });
-        } else {
+        if (!init.user.loggedIn) {
+          pendingSubmitRef.current = null;
           const localSummary = makeLocalSummary();
           if (practiceMode) {
             setPracticeResult(localSummary);
@@ -461,9 +531,13 @@ function Game(): React.JSX.Element {
           } else {
             setOfficialResult(localSummary);
           }
+          return;
         }
+
+        pendingSubmitRef.current = pendingPayload;
+        await submitRunToServer(pendingPayload);
       } catch (error) {
-        // Fallback: still show local completion summary so a win never hangs
+        // Fallback: show completion summary + visible sync warning with retry action
         const fallback = makeLocalSummary();
         if (practiceMode) {
           setPracticeResult(fallback);
@@ -472,7 +546,9 @@ function Game(): React.JSX.Element {
         } else {
           setOfficialResult(fallback);
         }
-        setAnnouncement(error instanceof Error ? error.message : 'Score saved locally');
+        const msg = error instanceof Error ? error.message : 'Unable to save score online';
+        setSubmitError(msg);
+        setAnnouncement(msg);
       } finally {
         submittingRef.current = false;
       }
@@ -485,7 +561,7 @@ function Game(): React.JSX.Element {
       unlimitedPuzzle,
       settings.sound,
       settings.reducedMotion,
-      ensureOfficialStarted,
+      submitRunToServer,
     ],
   );
 
@@ -735,25 +811,49 @@ function Game(): React.JSX.Element {
     }
   }, [init]);
 
-  const loadLeaderboard = useCallback(async (board: LeaderboardBoard) => {
-    setLeaderboardTab(board);
-    setLeaderboardLoading(true);
-    try {
-      const data = await api<{ entries: LeaderboardEntry[] }>(`/api/leaderboard?board=${board}`);
-      setLeaderboardEntries(data.entries);
-    } catch {
-      setLeaderboardEntries([]);
-    } finally {
-      setLeaderboardLoading(false);
-    }
-  }, []);
+  const loadLeaderboard = useCallback(
+    async (board: LeaderboardBoard) => {
+      setLeaderboardTab(board);
+      setLeaderboardLoading(true);
+      setLeaderboardError(null);
+      try {
+        const puzzleQuery = init ? `&n=${init.puzzleNumber}` : '';
+        const data = await api<{
+          puzzleNumber?: number;
+          entries: LeaderboardEntry[];
+        }>(`/api/leaderboard?board=${board}${puzzleQuery}`);
+        setLeaderboardEntries(data.entries);
+        setLeaderboardPuzzleNumber(data.puzzleNumber ?? init?.puzzleNumber);
+        if (board === 'today') {
+          const me = data.entries.find((entry) => entry.isCurrent);
+          if (me) {
+            setRankInfo((prev) => ({
+              rank: me.rank,
+              total: Math.max(prev.total, data.entries.length, community.playersToday),
+            }));
+          }
+        }
+      } catch (error) {
+        setLeaderboardEntries([]);
+        setLeaderboardError(error instanceof Error ? error.message : 'Unable to load leaderboard');
+      } finally {
+        setLeaderboardLoading(false);
+      }
+    },
+    [init, community.playersToday],
+  );
 
   const openLeaderboard = useCallback(
     (preferredBoard?: LeaderboardBoard) => {
       setShowLeaderboard(true);
-      void loadLeaderboard(preferredBoard ?? (unlimitedMode ? 'unlimited' : 'today'));
+      const defaultBoard: LeaderboardBoard = unlimitedMode
+        ? 'unlimited'
+        : practiceMode
+          ? 'practice'
+          : 'today';
+      void loadLeaderboard(preferredBoard ?? defaultBoard);
     },
-    [loadLeaderboard, unlimitedMode],
+    [loadLeaderboard, unlimitedMode, practiceMode],
   );
 
   const loadUnlimitedPuzzle = useCallback(
@@ -775,6 +875,8 @@ function Game(): React.JSX.Element {
         setPracticeMode(false);
         setUnlimitedResult(null);
         setPracticeResult(null);
+        setSubmitError(null);
+        pendingSubmitRef.current = null;
         setShowConfetti(false);
         setSelectedCrease(null);
         setPreviewFold(null);
@@ -795,14 +897,32 @@ function Game(): React.JSX.Element {
 
   const handleNextUnlimited = useCallback(() => {
     if (unlimitedMode && unlimitedPuzzle) {
+      if (init?.user.loggedIn && pendingSubmitRef.current?.kind === 'unlimited') {
+        void (async () => {
+          try {
+            setRetryingSubmit(true);
+            const savedSolved = await submitRunToServer(pendingSubmitRef.current!);
+            const resolvedSolved = savedSolved ?? unlimitedSolvedCount;
+            const targetLevel = Math.min(unlimitedPuzzle.level + 1, resolvedSolved + 1);
+            void loadUnlimitedPuzzle(targetLevel);
+          } catch (error) {
+            setSubmitError(
+              error instanceof Error ? error.message : 'Unable to save unlimited score yet',
+            );
+          } finally {
+            setRetryingSubmit(false);
+          }
+        })();
+        return;
+      }
       const nextLvl = init?.user.loggedIn
-        ? Math.max(unlimitedPuzzle.level + 1, unlimitedSolvedCount + 1)
+        ? Math.min(unlimitedPuzzle.level + 1, unlimitedSolvedCount + 1)
         : unlimitedPuzzle.level + 1;
       void loadUnlimitedPuzzle(nextLvl);
     } else {
       void loadUnlimitedPuzzle();
     }
-  }, [unlimitedMode, unlimitedPuzzle, init, unlimitedSolvedCount, loadUnlimitedPuzzle]);
+  }, [unlimitedMode, unlimitedPuzzle, init, unlimitedSolvedCount, loadUnlimitedPuzzle, submitRunToServer]);
 
   const handleDeleteData = useCallback(async () => {
     await api('/api/delete-my-data', { method: 'POST', body: '{}' });
@@ -1024,6 +1144,9 @@ function Game(): React.JSX.Element {
           sharePosting={sharePosting}
           sharePermalink={sharePermalink}
           shareError={shareError}
+          submitError={submitError}
+          retryingSubmit={retryingSubmit}
+          onRetrySubmit={() => void handleRetrySubmit()}
           onPostComment={() => void handleShareConfirm()}
           onNextPuzzle={handleNextUnlimited}
           onPractice={handlePracticeAgain}
@@ -1161,9 +1284,13 @@ function Game(): React.JSX.Element {
       {showLeaderboard && (
         <LeaderboardModal
           board={leaderboardTab}
+          puzzleNumber={leaderboardPuzzleNumber ?? init.puzzleNumber}
           entries={leaderboardEntries}
           loading={leaderboardLoading}
+          error={leaderboardError}
+          loggedIn={init.user.loggedIn}
           onSelectBoard={(b) => void loadLeaderboard(b)}
+          onRefresh={() => void loadLeaderboard(leaderboardTab)}
           onClose={() => setShowLeaderboard(false)}
         />
       )}
