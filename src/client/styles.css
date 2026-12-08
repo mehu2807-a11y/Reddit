@@ -117,10 +117,10 @@ p {
   max-width: 480px;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: calc(10px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom));
+  padding: calc(8px + env(safe-area-inset-top)) 16px calc(10px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 /* Top bar */
@@ -343,14 +343,14 @@ p {
   flex-direction: column;
   align-items: center;
   justify-content: space-evenly;
-  gap: 12px;
+  gap: 8px;
 }
 
 .target-panel {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 10px 14px;
+  gap: 12px;
+  padding: 8px 14px;
   border-radius: 16px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -433,7 +433,7 @@ p {
 
 .paper-board-frame {
   position: relative;
-  width: min(100%, 308px);
+  width: clamp(190px, min(100%, calc((100dvh - 340px) * var(--cols) / var(--rows))), 308px);
   perspective: 900px;
   transition: transform 220ms ease, opacity 150ms ease;
   user-select: none;
@@ -1160,18 +1160,23 @@ p {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 16px;
-  padding: 20px 18px;
+  padding: 14px 16px;
   text-align: center;
   box-shadow: var(--shadow-sheet);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 7px;
 }
 
 .result-stars-row {
   display: flex;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
+}
+
+.result-stars-row svg {
+  width: 24px;
+  height: 24px;
 }
 
 .result-star-slot.is-filled {
@@ -1186,21 +1191,20 @@ p {
 
 .result-score-display {
   font-family: 'Fraunces', Georgia, serif;
-  font-size: 44px;
-  line-height: 48px;
+  font-size: 34px;
+  line-height: 38px;
   font-weight: 600;
 }
 
-.result-par-sub {
-  margin: -6px 0 0;
-  font-size: 14px;
+.result-verdict-line {
+  margin: -2px 0 0;
+  font-size: 15px;
   color: var(--text-2);
 }
 
-.result-verdict {
+.result-verdict-line strong {
+  color: var(--text);
   font-family: 'Fraunces', Georgia, serif;
-  font-size: 22px;
-  margin: 0;
 }
 
 .result-streak-row {
@@ -1233,7 +1237,7 @@ p {
 }
 
 .histogram-box {
-  padding: 10px 8px;
+  padding: 8px;
   border-radius: 12px;
   background: var(--bg);
 }
@@ -1242,7 +1246,7 @@ p {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   gap: 6px;
-  height: 82px;
+  height: 58px;
   align-items: end;
 }
 

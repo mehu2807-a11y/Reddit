@@ -132,8 +132,9 @@ export function ResultCard({
           ? 'DNF'
           : `${result.folds} ${result.folds === 1 ? 'fold' : 'folds'}`}
       </div>
-      <p className="result-par-sub">Par {result.par}</p>
-      <h2 className="result-verdict">{verdict}</h2>
+      <p className="result-verdict-line">
+        Par {result.par} · <strong>{verdict}</strong>
+      </p>
 
       {isUnlimited ? (
         <div className="result-streak-row">
@@ -288,7 +289,7 @@ export function ResultCard({
                 {STRINGS.practiceBoard}
               </button>
               <button type="button" className="secondary-btn" onClick={onStats}>
-                Your stats
+                Stats
               </button>
             </>
           )}

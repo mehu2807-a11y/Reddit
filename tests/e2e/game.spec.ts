@@ -106,8 +106,15 @@ test.describe('Fold Daily E2E Suite', () => {
     await page.goto('/game.html');
     // Drops straight into meaningful play with contextual in-board swipe coach
     await expect(page.getByRole('grid', { name: /Your paper/i })).toBeVisible();
-    await expect(page.getByText('Drag across a crease (or tap) to fold')).toBeVisible();
+    await expect(page.getByText('Swipe across a crease to fold')).toBeVisible();
     await assertScreenHealth(page, `${testInfo.project.name}-board`);
+    const boardFit = await page.evaluate(() => ({
+      scrollH: document.documentElement.scrollHeight,
+      clientH: document.documentElement.clientHeight,
+    }));
+    expect(boardFit.scrollH, `${testInfo.project.name}-board: vertical overflow`).toBeLessThanOrEqual(
+      boardFit.clientH,
+    );
     await page.screenshot({
       path: join(SCREENSHOT_DIR, `${testInfo.project.name}-board.png`),
     });
@@ -153,6 +160,13 @@ test.describe('Fold Daily E2E Suite', () => {
     await expect(page.getByText('Masterpiece')).toBeVisible();
     await expect(page.getByText('Streak 1')).toBeVisible();
     await assertScreenHealth(page, `${testInfo.project.name}-result`);
+    const resultFit = await page.evaluate(() => ({
+      scrollH: document.documentElement.scrollHeight,
+      clientH: document.documentElement.clientHeight,
+    }));
+    expect(resultFit.scrollH, `${testInfo.project.name}-result: vertical overflow`).toBeLessThanOrEqual(
+      resultFit.clientH,
+    );
     await page.screenshot({
       path: join(SCREENSHOT_DIR, `${testInfo.project.name}-result.png`),
     });
@@ -187,7 +201,7 @@ test.describe('Fold Daily E2E Suite', () => {
     await page.getByRole('button', { name: 'Close leaderboard' }).click();
 
     // Practice mode: Flip view, Swipe-to-fold, Undo, and solve purely by swiping
-    await page.getByRole('button', { name: 'Practice this board' }).click();
+    await page.getByRole('button', { name: 'Practice' }).click();
     await page.getByRole('button', { name: 'Flip view' }).click();
     await expect(page.getByText(/Viewing underside/i)).toBeVisible();
     await page.getByRole('button', { name: 'Front view' }).click();
@@ -232,7 +246,7 @@ test.describe('Fold Daily E2E Suite', () => {
     });
 
     // Unlimited 3x3 -> 4x3 progression & live leaderboard updates
-    await page.getByRole('button', { name: /Play Unlimited/i }).first().click();
+    await page.getByRole('button', { name: /Unlimited mode/i }).first().click();
     await expect(page.getByText('∞ #1')).toBeVisible({ timeout: 5000 });
     await expect(page.getByRole('grid', { name: 'Your paper, 3 by 3' })).toBeVisible();
     await assertScreenHealth(page, `${testInfo.project.name}-unlimited`);
@@ -277,7 +291,7 @@ test.describe('Fold Daily E2E Suite', () => {
     // Delete my game data resets stats & contextual onboarding
     await page.getByRole('button', { name: 'Delete my game data' }).click();
     await page.getByRole('button', { name: 'Delete data' }).click();
-    await expect(page.getByText('Drag across a crease (or tap) to fold')).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText('Swipe across a crease to fold')).toBeVisible({ timeout: 5000 });
     expect(errors).toEqual([]);
   });
 

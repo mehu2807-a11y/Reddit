@@ -76,12 +76,12 @@ function renderCard(root: HTMLElement, data: FoldInitData): void {
   const res = data.user.todayResult;
   const inProg = data.user.inProgress;
 
-  let buttonText = "Play today's puzzle";
+  let buttonText = 'Play';
   if (data.isArchive) buttonText = 'Play archive';
   else if (res) buttonText = 'See results';
   else if (inProg && inProg.folds > 0) buttonText = 'Continue';
 
-  let description = 'Fold the two-sided sheet to match the pattern.';
+  let description = 'Fold the sheet to match the pattern.';
   if (res) {
     const scorePart =
       res.gaveUp || res.folds === null
@@ -101,7 +101,7 @@ function renderCard(root: HTMLElement, data: FoldInitData): void {
     parts.push(`${data.community.playersToday.toLocaleString()} played`);
   }
   const statsLine = parts.join(' · ');
-  const attribution = data.subredditName ? `r/${data.subredditName}` : 'Daily Origami';
+  const attribution = data.subredditName ? `r/${data.subredditName}` : 'Daily Puzzle';
 
   root.innerHTML = `
     <main class="preview-card">

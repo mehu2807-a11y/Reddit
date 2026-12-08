@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { advanceStreak, type StreakState } from '../../src/shared/streaks';
 
-describe('Fold streaks (Section 4.9)', () => {
+describe('Fold daily streaks', () => {
   const empty: StreakState = {
     curStreak: 0,
     maxStreak: 0,
