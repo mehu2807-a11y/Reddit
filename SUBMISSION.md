@@ -4,7 +4,7 @@
 - **Deadline**: December 8, 2026 at 6:00 PM PST
 - **Project Name**: Fold
 - **Tagline**: Daily tactile origami puzzles inside Reddit posts
-- **Current Uploaded App Version**: `0.0.3` (`fold-paper` on `r/fold_paper_dev`)
+- **Current Uploaded App Version**: `0.0.4` (`fold-paper` on `r/fold_paper_dev`)
 - **Built With**: `devvit`, `typescript`, `react`, `vite`, `vitest`, `playwright`, `svg`, `web-audio`
 
 ---
