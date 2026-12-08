@@ -19,10 +19,14 @@ function avatarColor(name: string): string {
 
 export function HelpModal({
   highContrast,
+  canGiveUp,
+  onGiveUp,
   onClose,
   onReplayTutorial,
 }: {
   readonly highContrast: boolean;
+  readonly canGiveUp?: boolean;
+  readonly onGiveUp?: () => void;
   readonly onClose: () => void;
   readonly onReplayTutorial: () => void;
 }): React.JSX.Element {
@@ -70,6 +74,11 @@ export function HelpModal({
             {STRINGS.gotIt}
           </button>
         </div>
+        {canGiveUp && onGiveUp && (
+          <button type="button" className="help-giveup-btn" onClick={onGiveUp}>
+            {STRINGS.revealOptimalBtn}
+          </button>
+        )}
       </div>
     </div>
   );
@@ -298,36 +307,60 @@ export function SettingsModal({
         <div className="settings-list">
           <label className="setting-row">
             <span>{STRINGS.settings.sound}</span>
-            <input
-              type="checkbox"
-              checked={settings.sound}
-              onChange={(e) => onChange({ sound: e.target.checked })}
-            />
+            <span className={`paper-switch ${settings.sound ? 'is-on' : ''}`}>
+              <input
+                type="checkbox"
+                className="paper-switch-input"
+                checked={settings.sound}
+                onChange={(e) => onChange({ sound: e.target.checked })}
+              />
+              <span className="paper-switch-track" aria-hidden="true">
+                <span className="paper-switch-thumb" />
+              </span>
+            </span>
           </label>
           <label className="setting-row">
             <span>{STRINGS.settings.reducedMotion}</span>
-            <input
-              type="checkbox"
-              checked={settings.reducedMotion}
-              onChange={(e) => onChange({ reducedMotion: e.target.checked })}
-            />
+            <span className={`paper-switch ${settings.reducedMotion ? 'is-on' : ''}`}>
+              <input
+                type="checkbox"
+                className="paper-switch-input"
+                checked={settings.reducedMotion}
+                onChange={(e) => onChange({ reducedMotion: e.target.checked })}
+              />
+              <span className="paper-switch-track" aria-hidden="true">
+                <span className="paper-switch-thumb" />
+              </span>
+            </span>
           </label>
           <label className="setting-row">
             <span>{STRINGS.settings.highContrast}</span>
-            <input
-              type="checkbox"
-              checked={settings.highContrast}
-              onChange={(e) => onChange({ highContrast: e.target.checked })}
-            />
+            <span className={`paper-switch ${settings.highContrast ? 'is-on' : ''}`}>
+              <input
+                type="checkbox"
+                className="paper-switch-input"
+                checked={settings.highContrast}
+                onChange={(e) => onChange({ highContrast: e.target.checked })}
+              />
+              <span className="paper-switch-track" aria-hidden="true">
+                <span className="paper-switch-thumb" />
+              </span>
+            </span>
           </label>
           <label className="setting-row">
             <span>{STRINGS.settings.flairOptIn}</span>
-            <input
-              type="checkbox"
-              checked={settings.flairOptIn}
-              disabled={!loggedIn}
-              onChange={(e) => onChange({ flairOptIn: e.target.checked })}
-            />
+            <span className={`paper-switch ${settings.flairOptIn ? 'is-on' : ''} ${!loggedIn ? 'is-disabled' : ''}`}>
+              <input
+                type="checkbox"
+                className="paper-switch-input"
+                checked={settings.flairOptIn}
+                disabled={!loggedIn}
+                onChange={(e) => onChange({ flairOptIn: e.target.checked })}
+              />
+              <span className="paper-switch-track" aria-hidden="true">
+                <span className="paper-switch-thumb" />
+              </span>
+            </span>
           </label>
         </div>
 
@@ -373,73 +406,6 @@ export function SettingsModal({
             {STRINGS.done}
           </button>
         </div>
-      </div>
-    </div>
-  );
-}
-
-export function ShareSheet({
-  text,
-  username,
-  posting,
-  postedPermalink,
-  error,
-  onConfirm,
-  onCancel,
-}: {
-  readonly text: string;
-  readonly username: string;
-  readonly posting: boolean;
-  readonly postedPermalink: string | null;
-  readonly error: string | null;
-  readonly onConfirm: () => void;
-  readonly onCancel: () => void;
-}): React.JSX.Element {
-  return (
-    <div className="modal-overlay" onClick={onCancel}>
-      <div className="modal-sheet" role="dialog" aria-modal="true" aria-label="Share your result" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-header">
-          <h2>Share result</h2>
-          <button type="button" className="icon-btn" onClick={onCancel} aria-label="Close share sheet">
-            ✕
-          </button>
-        </div>
-        <pre className="share-preview">{text}</pre>
-        {postedPermalink !== null ? (
-          <div className="share-success">
-            <p><strong>{STRINGS.posted}</strong></p>
-            {postedPermalink.length > 0 && (
-              <a
-                href={postedPermalink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="link-btn"
-              >
-                {STRINGS.viewComment}
-              </a>
-            )}
-            <div className="modal-actions">
-              <button type="button" className="primary-btn" onClick={onCancel}>
-                {STRINGS.done}
-              </button>
-            </div>
-          </div>
-        ) : (
-          <>
-            <p className="modal-muted">
-              This will post a reply from your account u/{username} under today&apos;s results comment.
-            </p>
-            {error && <p className="error-inline">{error}</p>}
-            <div className="modal-actions">
-              <button type="button" className="secondary-btn" onClick={onCancel} disabled={posting}>
-                {STRINGS.cancel}
-              </button>
-              <button type="button" className="primary-btn" onClick={onConfirm} disabled={posting}>
-                {posting ? 'Posting…' : STRINGS.postReply}
-              </button>
-            </div>
-          </>
-        )}
       </div>
     </div>
   );

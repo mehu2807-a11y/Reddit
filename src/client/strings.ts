@@ -23,7 +23,11 @@ export const STRINGS = {
   practiceBoard: 'Practice this board',
   nextPuzzle: 'Next puzzle →',
   loadingNextPuzzle: 'Loading next puzzle…',
-  playUnlimited: '∞ Unlimited (3×3–5×5) →',
+  playUnlimited: 'Play Unlimited (3×3–5×5) →',
+  swipeCoachPill: 'Drag across a crease (or tap) to fold',
+  swipeCoachHint: 'Swipe or tap a crease',
+  followSubreddit: 'Join',
+  revealOptimalBtn: 'Stuck? Reveal optimal folds',
   leaderboard: 'Leaderboard',
   leaderboardNotes: {
     today: 'Fewest folds first, then fastest time on today’s daily puzzle.',
@@ -83,7 +87,7 @@ export const STRINGS = {
   },
   confirmResetTitle: 'Reset this run?',
   confirmResetBody: 'Your current folds will be cleared back to the unfolded paper.',
-  confirmGiveUpTitle: 'Give up today’s run?',
+  confirmGiveUpTitle: 'Reveal optimal sequence?',
   confirmGiveUpBody:
     'This ends today’s official attempt as DNF and replays the optimal folds.',
 } as const;

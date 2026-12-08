@@ -22,6 +22,7 @@ interface PaperBoardProps {
   readonly animatingFold: Fold | null;
   readonly solved: boolean;
   readonly interactive: boolean;
+  readonly showSwipeCoach?: boolean;
   readonly swipeMode?: FoldMode;
   readonly onChangeSwipeMode?: (mode: FoldMode) => void;
   readonly onSelectCrease: (crease: CreaseSelection) => void;
@@ -320,6 +321,7 @@ export function PaperBoard({
   animatingFold,
   solved,
   interactive,
+  showSwipeCoach = false,
   swipeMode: controlledSwipeMode,
   onChangeSwipeMode,
   onSelectCrease,
@@ -522,6 +524,10 @@ export function PaperBoard({
           ) : dragState ? (
             <div className="swipe-live-pill" role="status">
               {formatSwipeLabel(dragState.fold)}
+            </div>
+          ) : showSwipeCoach && !selectedCrease ? (
+            <div className="swipe-live-pill is-coach" role="status">
+              {STRINGS.swipeCoachPill}
             </div>
           ) : null}
         </div>
@@ -817,6 +823,28 @@ export function PaperBoard({
                       })}
                     </div>
                   </>
+                )}
+
+                {showSwipeCoach && interactive && !flippedView && !dragState && !animatingFold && !selectedCrease && (
+                  <div className="swipe-coach-overlay" aria-hidden="true">
+                    <svg className="swipe-coach-arrow" viewBox="0 0 120 40" fill="none">
+                      <path
+                        d="M20 20 H94"
+                        stroke="currentColor"
+                        strokeWidth="3"
+                        strokeDasharray="5 5"
+                        strokeLinecap="round"
+                      />
+                      <path
+                        d="M84 11 L96 20 L84 29"
+                        stroke="currentColor"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      <circle className="swipe-coach-dot" cx="24" cy="20" r="6" fill="currentColor" />
+                    </svg>
+                  </div>
                 )}
               </div>
             </div>

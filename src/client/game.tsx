@@ -32,7 +32,6 @@ import {
   HelpModal,
   LeaderboardModal,
   SettingsModal,
-  ShareSheet,
   StatsModal,
 } from './components/Modals';
 import { PaperBoard } from './components/PaperBoard';
@@ -40,9 +39,9 @@ import {
   FlipViewIcon,
   FoldWordmark,
   HelpIcon,
+  InfinityIcon,
   ResetIcon,
   SettingsIcon,
-  StatsIcon,
   TrophyIcon,
   UndoIcon,
 } from './components/PaperIcons';
@@ -95,6 +94,7 @@ function Game(): React.JSX.Element {
   const [totalCareerStars, setTotalCareerStars] = useState<number | undefined>(undefined);
   const [unlimitedSolvedCount, setUnlimitedSolvedCount] = useState<number>(0);
   const [loadingNextPuzzle, setLoadingNextPuzzle] = useState(false);
+  const [showSwipeCoach, setShowSwipeCoach] = useState(false);
   const [showTutorial, setShowTutorial] = useState(false);
 
   const [selectedCrease, setSelectedCrease] = useState<CreaseSelection | null>(null);
@@ -137,7 +137,6 @@ function Game(): React.JSX.Element {
   const [leaderboardEntries, setLeaderboardEntries] = useState<readonly LeaderboardEntry[]>([]);
   const [leaderboardLoading, setLeaderboardLoading] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
-  const [showShareSheet, setShowShareSheet] = useState(false);
   const [sharePosting, setSharePosting] = useState(false);
   const [sharePermalink, setSharePermalink] = useState<string | null>(null);
   const [shareError, setShareError] = useState<string | null>(null);
@@ -217,14 +216,15 @@ function Game(): React.JSX.Element {
       setAnnouncement('');
 
       const hasPlayedBefore = (data.user.stats?.played ?? 0) > 0;
-      const shouldShowTutorial = data.user.loggedIn
+      const isFreshVisitor = data.user.loggedIn
         ? !data.user.todayResult &&
           !data.user.inProgress &&
           !data.user.settings.tutorialSeen &&
           !hasPlayedBefore
         : !data.user.todayResult &&
           window.localStorage.getItem(TUTORIAL_STORAGE_KEY) !== 'true';
-      setShowTutorial(shouldShowTutorial);
+      setShowSwipeCoach(isFreshVisitor);
+      setShowTutorial(false);
 
       if (data.user.todayResult && data.user.loggedIn) {
         try {
@@ -255,6 +255,30 @@ function Game(): React.JSX.Element {
     root.dataset.reducedMotion = settings.reducedMotion ? 'true' : 'false';
     root.dataset.highContrast = settings.highContrast ? 'true' : 'false';
   }, [settings.reducedMotion, settings.highContrast]);
+
+  const handleSettingsChange = useCallback(
+    async (patch: Partial<UserSettings>) => {
+      const next = { ...settings, ...patch };
+      setSettings(next);
+      if (init?.user.loggedIn) {
+        try {
+          await api('/api/settings', { method: 'POST', body: JSON.stringify(patch) });
+        } catch {
+          // Keep optimistic UI state
+        }
+      }
+    },
+    [settings, init],
+  );
+
+  const dismissSwipeCoach = useCallback(() => {
+    if (!showSwipeCoach) return;
+    setShowSwipeCoach(false);
+    window.localStorage.setItem(TUTORIAL_STORAGE_KEY, 'true');
+    if (init?.user.loggedIn && !settings.tutorialSeen) {
+      void handleSettingsChange({ tutorialSeen: true });
+    }
+  }, [showSwipeCoach, init, settings.tutorialSeen, handleSettingsChange]);
 
   const ensureOfficialStarted = useCallback(async () => {
     if (
@@ -472,6 +496,7 @@ function Game(): React.JSX.Element {
       if (practiceResult) return;
 
       void ensureOfficialStarted();
+      dismissSwipeCoach();
       const currentTarget = unlimitedMode && unlimitedPuzzle ? unlimitedPuzzle.puzzle.target : init.puzzle.target;
       const nextSession = foldSession(session, fold);
       const nextTotal = totalFoldsWithUndone + 1;
@@ -523,6 +548,7 @@ function Game(): React.JSX.Element {
       settings.sound,
       settings.reducedMotion,
       ensureOfficialStarted,
+      dismissSwipeCoach,
       saveOfficialProgress,
       finalizeWin,
     ],
@@ -651,12 +677,11 @@ function Game(): React.JSX.Element {
         setShowStats(false);
         setShowLeaderboard(false);
         setShowSettings(false);
-        setShowShareSheet(false);
         setConfirmAction(null);
         return;
       }
 
-      if (showHelp || showStats || showLeaderboard || showSettings || showShareSheet || confirmAction) {
+      if (showHelp || showStats || showLeaderboard || showSettings || confirmAction) {
         return;
       }
 
@@ -690,7 +715,6 @@ function Game(): React.JSX.Element {
     showStats,
     showLeaderboard,
     showSettings,
-    showShareSheet,
     confirmAction,
     selectedCrease,
     validForSelectedCrease,
@@ -746,6 +770,7 @@ function Game(): React.JSX.Element {
         );
         setUnlimitedPuzzle(data);
         setUnlimitedMode(true);
+        setShowSwipeCoach(false);
         setPracticeMode(false);
         setUnlimitedResult(null);
         setPracticeResult(null);
@@ -778,21 +803,6 @@ function Game(): React.JSX.Element {
     }
   }, [unlimitedMode, unlimitedPuzzle, init, unlimitedSolvedCount, loadUnlimitedPuzzle]);
 
-  const handleSettingsChange = useCallback(
-    async (patch: Partial<UserSettings>) => {
-      const next = { ...settings, ...patch };
-      setSettings(next);
-      if (init?.user.loggedIn) {
-        try {
-          await api('/api/settings', { method: 'POST', body: JSON.stringify(patch) });
-        } catch {
-          // Keep optimistic UI state
-        }
-      }
-    },
-    [settings, init],
-  );
-
   const handleDeleteData = useCallback(async () => {
     await api('/api/delete-my-data', { method: 'POST', body: '{}' });
     window.localStorage.removeItem(TUTORIAL_STORAGE_KEY);
@@ -803,6 +813,7 @@ function Game(): React.JSX.Element {
   const handleTutorialFinish = useCallback(() => {
     window.localStorage.setItem(TUTORIAL_STORAGE_KEY, 'true');
     setShowTutorial(false);
+    setShowSwipeCoach(false);
     void handleSettingsChange({ tutorialSeen: true });
   }, [handleSettingsChange]);
 
@@ -884,6 +895,10 @@ function Game(): React.JSX.Element {
 
   const activePuzzle = unlimitedMode && unlimitedPuzzle ? unlimitedPuzzle.puzzle : init.puzzle;
   const activePar = unlimitedMode && unlimitedPuzzle ? unlimitedPuzzle.par : init.par;
+  const activeSizeLabel =
+    unlimitedMode && unlimitedPuzzle
+      ? unlimitedPuzzle.sizeLabel
+      : `${init.puzzle.W}×${init.puzzle.H}`;
   const activeResult = practiceMode
     ? practiceResult
     : unlimitedMode
@@ -891,6 +906,9 @@ function Game(): React.JSX.Element {
       : officialResult;
   const activeRankInfo = unlimitedMode ? unlimitedRank : rankInfo;
   const solved = isSolved(session.current, activePuzzle.target);
+  const canGiveUpOfficial = Boolean(
+    init.isToday && init.user.loggedIn && !officialResult && !practiceMode && !unlimitedMode,
+  );
   const shareText = activeResult
     ? buildFoldShare({
         puzzleNumber: activeResult.puzzleNumber,
@@ -909,18 +927,38 @@ function Game(): React.JSX.Element {
           <span className="puzzle-num">
             {unlimitedMode && unlimitedPuzzle ? `∞ #${unlimitedPuzzle.level}` : `#${init.puzzleNumber}`}
           </span>
-          {unlimitedMode && unlimitedPuzzle ? (
-            <span className="mode-badge">{unlimitedPuzzle.sizeLabel}</span>
-          ) : (
-            <>
-              {init.isArchive && <span className="mode-badge">{STRINGS.archiveBadge}</span>}
-              {!init.isArchive && practiceMode && (
-                <span className="mode-badge">{STRINGS.practiceModeTag}</span>
-              )}
-            </>
+          {!unlimitedMode && init.isArchive && (
+            <span className="mode-badge">{STRINGS.archiveBadge}</span>
+          )}
+          {!unlimitedMode && !init.isArchive && practiceMode && (
+            <span className="mode-badge">{STRINGS.practiceModeTag}</span>
           )}
         </div>
         <div className="top-bar-actions">
+          <button
+            type="button"
+            className={`icon-btn ${unlimitedMode ? 'is-active-mode' : ''}`}
+            aria-label={unlimitedMode ? 'Back to Daily' : 'Play Unlimited'}
+            aria-pressed={unlimitedMode}
+            disabled={loadingNextPuzzle}
+            onClick={() => {
+              if (unlimitedMode) {
+                void loadGame();
+              } else {
+                void loadUnlimitedPuzzle();
+              }
+            }}
+          >
+            <InfinityIcon />
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Rankings"
+            onClick={() => openLeaderboard()}
+          >
+            <TrophyIcon />
+          </button>
           <button
             type="button"
             className="icon-btn"
@@ -932,14 +970,6 @@ function Game(): React.JSX.Element {
           <button
             type="button"
             className="icon-btn"
-            aria-label="Your stats"
-            onClick={() => void openStats()}
-          >
-            <StatsIcon />
-          </button>
-          <button
-            type="button"
-            className="icon-btn"
             aria-label="Settings"
             onClick={() => setShowSettings(true)}
           >
@@ -947,44 +977,6 @@ function Game(): React.JSX.Element {
           </button>
         </div>
       </header>
-
-      <div className="mode-strip" role="group" aria-label="Game mode">
-        <button
-          type="button"
-          className={`mode-tab ${!unlimitedMode ? 'is-active' : ''}`}
-          aria-pressed={!unlimitedMode}
-          onClick={() => {
-            if (unlimitedMode) {
-              void loadGame();
-            }
-          }}
-        >
-          Daily #{init.puzzleNumber}
-        </button>
-        <button
-          type="button"
-          className={`mode-tab ${unlimitedMode ? 'is-active' : ''}`}
-          aria-pressed={unlimitedMode}
-          disabled={loadingNextPuzzle}
-          onClick={() => {
-            if (!unlimitedMode) {
-              void loadUnlimitedPuzzle();
-            }
-          }}
-        >
-          {unlimitedMode && unlimitedPuzzle
-            ? `∞ Unlimited (${unlimitedPuzzle.sizeLabel})`
-            : '∞ Unlimited · 3×3–5×5'}
-        </button>
-        <button
-          type="button"
-          className="rank-icon-btn"
-          aria-label="Rankings"
-          onClick={() => openLeaderboard()}
-        >
-          <TrophyIcon />
-        </button>
-      </div>
 
       {!init.user.loggedIn && (
         <div className="logged-out-banner" role="status">
@@ -1003,19 +995,23 @@ function Game(): React.JSX.Element {
           loggedIn={init.user.loggedIn}
           isArchive={init.isArchive}
           isUnlimited={unlimitedMode}
+          boardSizeLabel={activeSizeLabel}
+          subredditName={init.subredditName}
           totalCareerStars={totalCareerStars}
           unlimitedSolvedCount={unlimitedSolvedCount}
           loadingNext={loadingNextPuzzle}
           reducedMotion={settings.reducedMotion}
           showConfetti={showConfetti}
-          onShare={() => {
-            setSharePermalink(null);
-            setShareError(null);
-            setShowShareSheet(true);
-          }}
+          shareText={shareText}
+          username={init.user.username ?? 'player'}
+          sharePosting={sharePosting}
+          sharePermalink={sharePermalink}
+          shareError={shareError}
+          onPostComment={() => void handleShareConfirm()}
           onNextPuzzle={handleNextUnlimited}
           onPractice={handlePracticeAgain}
           onLeaderboard={() => openLeaderboard()}
+          onStats={() => void openStats()}
         />
       ) : (
         <>
@@ -1029,7 +1025,9 @@ function Game(): React.JSX.Element {
                 ? STRINGS.watchingSequence
                 : announcement.length > 0
                   ? announcement
-                  : STRINGS.tapCreaseHint}
+                  : showSwipeCoach
+                    ? STRINGS.swipeCoachHint
+                    : STRINGS.tapCreaseHint}
             </span>
           </div>
 
@@ -1044,12 +1042,14 @@ function Game(): React.JSX.Element {
             animatingFold={animatingFold}
             solved={solved}
             interactive={!replayingMoves}
+            showSwipeCoach={showSwipeCoach && !unlimitedMode && !practiceMode && session.moves.length === 0}
             onSwipeFold={handleChooseFold}
             onClearSelection={() => {
               setSelectedCrease(null);
               setPreviewFold(null);
             }}
             onSelectCrease={(crease) => {
+              dismissSwipeCoach();
               setPreviewFold(null);
               setSelectedCrease((prev) =>
                 prev && prev.axis === crease.axis && prev.k === crease.k ? null : crease,
@@ -1094,6 +1094,7 @@ function Game(): React.JSX.Element {
                   className={`secondary-btn with-icon ${flippedView ? 'is-toggled' : ''}`}
                   aria-pressed={flippedView}
                   onClick={() => {
+                    dismissSwipeCoach();
                     setFlippedView((v) => !v);
                     setSelectedCrease(null);
                   }}
@@ -1102,16 +1103,6 @@ function Game(): React.JSX.Element {
                   <FlipViewIcon />
                   <span>{flippedView ? STRINGS.exitFlip : STRINGS.flipView}</span>
                 </button>
-                {init.isToday && init.user.loggedIn && !practiceMode && !unlimitedMode && (
-                  <button
-                    type="button"
-                    className="secondary-btn give-up-btn"
-                    onClick={() => setConfirmAction('giveUp')}
-                    disabled={Boolean(animatingFold) || replayingMoves}
-                  >
-                    {STRINGS.giveUp}
-                  </button>
-                )}
               </div>
             )}
           </div>
@@ -1121,6 +1112,11 @@ function Game(): React.JSX.Element {
       {showHelp && (
         <HelpModal
           highContrast={settings.highContrast}
+          canGiveUp={canGiveUpOfficial}
+          onGiveUp={() => {
+            setShowHelp(false);
+            setConfirmAction('giveUp');
+          }}
           onClose={() => setShowHelp(false)}
           onReplayTutorial={() => {
             setShowHelp(false);
@@ -1154,18 +1150,6 @@ function Game(): React.JSX.Element {
           onChange={(patch) => void handleSettingsChange(patch)}
           onDeleteData={handleDeleteData}
           onClose={() => setShowSettings(false)}
-        />
-      )}
-
-      {showShareSheet && (
-        <ShareSheet
-          text={shareText}
-          username={init.user.username ?? 'player'}
-          posting={sharePosting}
-          postedPermalink={sharePermalink}
-          error={shareError}
-          onConfirm={() => void handleShareConfirm()}
-          onCancel={() => setShowShareSheet(false)}
         />
       )}
 

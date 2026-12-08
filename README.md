@@ -8,7 +8,7 @@ Swipe across a two-sided sheet of colored paper—or tap any dashed crease—to 
 
 ## How to Play
 
-1. **First-time interactive tutorial**: New players launch into a 3-step guided hands-on tutorial (`Welcome · Step 1 of 3`, skippable anytime) teaching over-folds, front/back face swaps, and under-tucks.
+1. **Zero-wall intuitive onboarding**: First-time players land straight on Today’s puzzle with an animated in-board contextual swipe coach (`Drag across a crease (or tap) to fold`) that dismisses after the first move (plus an optional 3-step interactive tutorial inside `? How to play`).
 2. **Swipe to fold (or tap a crease)**:
    - **Drag directly across the paper** left/right or up/down past `14px` to preview the moving flap with live 3D lift, dashed landing outlines, and directional pill (`Fold right over ←` / `Tuck bottom under ↑`); release past `24px` to commit the fold.
    - Switch between **`Fold over`** and **`Tuck under`** below the sheet (or hold `Shift`/`Alt` while dragging on desktop), or tap any dashed crease grip handle (`44×44` px) / line to choose from valid folds only.

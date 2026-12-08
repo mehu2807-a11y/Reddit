@@ -73,7 +73,7 @@ test.describe('Fold Daily E2E Suite', () => {
     page.on('pageerror', (err) => errors.push(err.message));
 
     await page.goto('/preview.html');
-    await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Play/i })).toBeVisible();
     await expect(page.getByText('#1 · Tue, Dec 1')).toBeVisible();
 
     const scrollStats = await page.evaluate(() => ({
@@ -104,13 +104,23 @@ test.describe('Fold Daily E2E Suite', () => {
     page.on('pageerror', (err) => errors.push(err.message));
 
     await page.goto('/game.html');
+    // Drops straight into meaningful play with contextual in-board swipe coach
+    await expect(page.getByRole('grid', { name: /Your paper/i })).toBeVisible();
+    await expect(page.getByText('Drag across a crease (or tap) to fold')).toBeVisible();
+    await assertScreenHealth(page, `${testInfo.project.name}-board`);
+    await page.screenshot({
+      path: join(SCREENSHOT_DIR, `${testInfo.project.name}-board.png`),
+    });
+
+    // Optional interactive tutorial remains accessible from How to play
+    await page.getByRole('button', { name: 'How to play' }).click();
+    await page.getByRole('button', { name: 'Replay tutorial' }).click();
     await expect(page.getByText('Step 1 of 3')).toBeVisible();
     await assertScreenHealth(page, `${testInfo.project.name}-tutorial`);
     await page.screenshot({
       path: join(SCREENSHOT_DIR, `${testInfo.project.name}-tutorial.png`),
     });
 
-    // Complete 3-step interactive tutorial without skipping
     await page.getByRole('button', { name: 'Vertical crease between columns 1 and 2' }).click();
     await page.getByRole('button', { name: /Fold left over/i }).click();
     await expect(page.getByText('Step 2 of 3')).toBeVisible({ timeout: 5000 });
@@ -125,12 +135,7 @@ test.describe('Fold Daily E2E Suite', () => {
       timeout: 5000,
     });
     await page.getByRole('button', { name: /You're ready/i }).click();
-
     await expect(page.getByRole('grid', { name: /Your paper/i })).toBeVisible();
-    await assertScreenHealth(page, `${testInfo.project.name}-board`);
-    await page.screenshot({
-      path: join(SCREENSHOT_DIR, `${testInfo.project.name}-board.png`),
-    });
 
     // Fold once and reload mid-run to verify persistence
     await page.getByRole('button', { name: 'Horizontal crease between rows 2 and 3' }).click();
@@ -152,9 +157,9 @@ test.describe('Fold Daily E2E Suite', () => {
       path: join(SCREENSHOT_DIR, `${testInfo.project.name}-result.png`),
     });
 
-    // Share sheet: Cancel does nothing, Confirm posts reply
+    // Unified ResultCard inline comment sharing (zero secondary overlay screen)
     await page.getByRole('button', { name: 'Share result' }).click();
-    await expect(page.getByRole('dialog', { name: 'Share your result' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Share your result' })).toBeVisible();
     await expect(page.locator('.share-preview')).toContainText('Fold #1 · 2 folds (par 2) · ★★★');
     await page.getByRole('button', { name: 'Cancel' }).click();
     let harnessState = (await (await request.get('/__harness/state')).json()) as {
@@ -227,9 +232,9 @@ test.describe('Fold Daily E2E Suite', () => {
     });
 
     // Unlimited 3x3 -> 4x3 progression & live leaderboard updates
-    await page.getByRole('button', { name: /Unlimited/i }).first().click();
+    await page.getByRole('button', { name: /Play Unlimited/i }).first().click();
     await expect(page.getByText('∞ #1')).toBeVisible({ timeout: 5000 });
-    await expect(page.locator('.mode-badge')).toHaveText('3×3');
+    await expect(page.getByRole('grid', { name: 'Your paper, 3 by 3' })).toBeVisible();
     await assertScreenHealth(page, `${testInfo.project.name}-unlimited`);
 
     await page.getByRole('button', { name: 'Vertical crease between columns 1 and 2' }).click();
@@ -249,7 +254,7 @@ test.describe('Fold Daily E2E Suite', () => {
 
     await page.getByRole('button', { name: /Next puzzle/i }).click();
     await expect(page.getByText('∞ #2')).toBeVisible({ timeout: 5000 });
-    await expect(page.locator('.mode-badge')).toHaveText('4×3');
+    await expect(page.getByRole('grid', { name: 'Your paper, 4 by 3' })).toBeVisible();
 
     // Settings persist after reload and flair toggle updates Reddit flair
     await page.getByRole('button', { name: 'Settings' }).click();
@@ -269,10 +274,10 @@ test.describe('Fold Daily E2E Suite', () => {
     await expect(page.getByLabel('High contrast patterns')).toBeChecked();
     await expect(page.getByLabel('Show my rank as flair in this community')).toBeChecked();
 
-    // Delete my game data resets stats & tutorial
+    // Delete my game data resets stats & contextual onboarding
     await page.getByRole('button', { name: 'Delete my game data' }).click();
     await page.getByRole('button', { name: 'Delete data' }).click();
-    await expect(page.getByText('Step 1 of 3')).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText('Drag across a crease (or tap) to fold')).toBeVisible({ timeout: 5000 });
     expect(errors).toEqual([]);
   });
 
@@ -296,7 +301,6 @@ test.describe('Fold Daily E2E Suite', () => {
     await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
     await request.post('/__harness/config', { data: { forceError: false, loggedIn: false } });
     await page.getByRole('button', { name: 'Retry' }).click();
-    await page.getByRole('button', { name: 'Skip' }).click();
     // Clear the intentional forced-500 console message; assert zero errors from here on
     errors.length = 0;
     await expect(page.getByText(/Log in to save your streak/i)).toBeVisible();
@@ -309,7 +313,6 @@ test.describe('Fold Daily E2E Suite', () => {
     await resetHarness(request, { dateISO: '2026-12-01' });
     await page.evaluate(() => window.localStorage.clear());
     await page.goto('/game.html');
-    await page.getByRole('button', { name: 'Skip' }).click();
     await solvePuzzle1(page);
     await expect(page.getByText('Streak 1')).toBeVisible({ timeout: 5000 });
 
@@ -322,7 +325,6 @@ test.describe('Fold Daily E2E Suite', () => {
     await resetHarness(request, { dateISO: '2026-12-02' });
     await page.evaluate(() => window.localStorage.clear());
     await page.goto('/game.html');
-    await page.getByRole('button', { name: 'Skip' }).click();
     let seed = 1337;
     const rand = (): number => {
       seed = (seed * 1664525 + 1013904223) >>> 0;

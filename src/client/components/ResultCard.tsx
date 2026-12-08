@@ -15,15 +15,23 @@ interface ResultCardProps {
   readonly loggedIn: boolean;
   readonly isArchive: boolean;
   readonly isUnlimited: boolean;
+  readonly boardSizeLabel: string;
+  readonly subredditName?: string;
   readonly totalCareerStars?: number;
   readonly unlimitedSolvedCount?: number;
   readonly loadingNext?: boolean;
   readonly reducedMotion: boolean;
   readonly showConfetti: boolean;
-  readonly onShare: () => void;
+  readonly shareText: string;
+  readonly username: string;
+  readonly sharePosting: boolean;
+  readonly sharePermalink: string | null;
+  readonly shareError: string | null;
+  readonly onPostComment: () => void;
   readonly onNextPuzzle: () => void;
   readonly onPractice: () => void;
   readonly onLeaderboard: () => void;
+  readonly onStats: () => void;
 }
 
 const CONFETTI_COLORS = ['#F26B5B', '#1FA39A', '#F5B700', '#3D4BA8'];
@@ -38,17 +46,30 @@ export function ResultCard({
   loggedIn,
   isArchive,
   isUnlimited,
+  boardSizeLabel,
+  subredditName,
   totalCareerStars,
   unlimitedSolvedCount,
   loadingNext = false,
   reducedMotion,
   showConfetti,
-  onShare,
+  shareText,
+  username,
+  sharePosting,
+  sharePermalink,
+  shareError,
+  onPostComment,
   onNextPuzzle,
   onPractice,
   onLeaderboard,
+  onStats,
 }: ResultCardProps): React.JSX.Element {
   const [countdown, setCountdown] = useState(() => formatUtcCountdown(new Date()));
+  const [showShareBox, setShowShareBox] = useState(false);
+
+  useEffect(() => {
+    setShowShareBox(false);
+  }, [result.puzzleNumber, isUnlimited]);
 
   useEffect(() => {
     if (isUnlimited) return undefined;
@@ -71,6 +92,7 @@ export function ResultCard({
     rank !== null && totalPlayers > 0
       ? Math.max(1, Math.ceil((rank / totalPlayers) * 100))
       : null;
+  const canShareDaily = loggedIn && !isArchive && !isUnlimited;
 
   return (
     <section className="result-card" aria-label="Puzzle result">
@@ -91,12 +113,11 @@ export function ResultCard({
         </div>
       )}
 
-      {isUnlimited && (
-        <p className="result-unlimited-tag">
-          Unlimited #{result.puzzleNumber}
-          {result.sizeLabel ? ` · ${result.sizeLabel}` : ''}
-        </p>
-      )}
+      <p className="result-unlimited-tag">
+        {isUnlimited
+          ? `Unlimited #${result.puzzleNumber}${result.sizeLabel ? ` · ${result.sizeLabel}` : ''}`
+          : `${isArchive ? 'Archive' : 'Daily'} #${result.puzzleNumber} · ${boardSizeLabel}`}
+      </p>
 
       <div className="result-stars-row" role="img" aria-label={`${result.stars} out of 3 stars`}>
         {[1, 2, 3].map((n) => (
@@ -140,6 +161,9 @@ export function ResultCard({
               <FlameIcon />
               <span>Streak {streak}</span>
             </span>
+            {loggedIn && totalCareerStars !== undefined && (
+              <span className="freeze-pill">{totalCareerStars}★ career</span>
+            )}
             {freezeUsed && <span className="freeze-pill">{STRINGS.freezeUsed}</span>}
           </div>
 
@@ -173,41 +197,113 @@ export function ResultCard({
         </>
       )}
 
-      <div className="result-actions">
-        {isUnlimited ? (
-          <button
-            type="button"
-            className="primary-btn"
-            onClick={onNextPuzzle}
-            disabled={loadingNext}
-          >
-            {loadingNext ? STRINGS.loadingNextPuzzle : STRINGS.nextPuzzle}
-          </button>
-        ) : (
-          <>
-            {loggedIn && !isArchive && (
-              <button type="button" className="primary-btn" onClick={onShare}>
-                {STRINGS.shareResult}
+      {canShareDaily && showShareBox && (
+        <div className="inline-share-box" role="region" aria-label="Share your result">
+          <pre className="share-preview">{shareText}</pre>
+          {sharePermalink !== null ? (
+            <div className="share-success">
+              <p><strong>{STRINGS.posted}</strong></p>
+              {sharePermalink.length > 0 && (
+                <a
+                  href={sharePermalink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="link-btn"
+                >
+                  {STRINGS.viewComment}
+                </a>
+              )}
+              <button
+                type="button"
+                className="secondary-btn"
+                onClick={() => setShowShareBox(false)}
+              >
+                {STRINGS.done}
               </button>
-            )}
+            </div>
+          ) : (
+            <>
+              <p className="modal-muted">
+                Reply from u/{username} under today&apos;s thread.
+              </p>
+              {shareError && <p className="error-inline">{shareError}</p>}
+              <div className="result-secondary-grid">
+                <button
+                  type="button"
+                  className="secondary-btn"
+                  onClick={() => setShowShareBox(false)}
+                  disabled={sharePosting}
+                >
+                  {STRINGS.cancel}
+                </button>
+                <button
+                  type="button"
+                  className="primary-btn"
+                  onClick={onPostComment}
+                  disabled={sharePosting}
+                >
+                  {sharePosting ? 'Posting…' : STRINGS.postReply}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      <div className="result-actions">
+        <button
+          type="button"
+          className="primary-btn"
+          onClick={onNextPuzzle}
+          disabled={loadingNext}
+        >
+          {loadingNext
+            ? STRINGS.loadingNextPuzzle
+            : isUnlimited
+              ? STRINGS.nextPuzzle
+              : STRINGS.playUnlimited}
+        </button>
+
+        <div className="result-secondary-grid">
+          {canShareDaily ? (
             <button
               type="button"
-              className={loggedIn && !isArchive ? 'secondary-btn' : 'primary-btn'}
-              onClick={onNextPuzzle}
-              disabled={loadingNext}
+              className="secondary-btn"
+              onClick={() => setShowShareBox((v) => !v)}
+              aria-expanded={showShareBox}
             >
-              {loadingNext ? STRINGS.loadingNextPuzzle : STRINGS.playUnlimited}
+              {STRINGS.shareResult}
             </button>
-          </>
-        )}
-        <div className="result-secondary-row">
-          <button type="button" className="secondary-btn" onClick={onPractice}>
-            {STRINGS.practiceBoard}
-          </button>
+          ) : (
+            <button type="button" className="secondary-btn" onClick={onPractice}>
+              {STRINGS.practiceBoard}
+            </button>
+          )}
           <button type="button" className="secondary-btn" onClick={onLeaderboard}>
             {STRINGS.leaderboard}
           </button>
+          {canShareDaily && (
+            <>
+              <button type="button" className="secondary-btn" onClick={onPractice}>
+                {STRINGS.practiceBoard}
+              </button>
+              <button type="button" className="secondary-btn" onClick={onStats}>
+                Your stats
+              </button>
+            </>
+          )}
         </div>
+
+        {subredditName && !isUnlimited && (
+          <a
+            href={`https://www.reddit.com/r/${subredditName}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="subreddit-prompt"
+          >
+            {STRINGS.followSubreddit} r/{subredditName} for daily puzzles ↗
+          </a>
+        )}
       </div>
     </section>
   );

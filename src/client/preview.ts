@@ -76,12 +76,12 @@ function renderCard(root: HTMLElement, data: FoldInitData): void {
   const res = data.user.todayResult;
   const inProg = data.user.inProgress;
 
-  let buttonText = 'Play';
+  let buttonText = "Play today's puzzle";
   if (data.isArchive) buttonText = 'Play archive';
   else if (res) buttonText = 'See results';
   else if (inProg && inProg.folds > 0) buttonText = 'Continue';
 
-  let description = 'Fold the paper to match the pattern.';
+  let description = 'Fold the two-sided sheet to match the pattern.';
   if (res) {
     const scorePart =
       res.gaveUp || res.folds === null
@@ -90,11 +90,18 @@ function renderCard(root: HTMLElement, data: FoldInitData): void {
     description = `${scorePart} ${res.starString} · Streak ${data.user.streak.current}`;
   }
 
-  const playedPrefix =
-    data.community.playersToday >= 10
-      ? `${data.community.playersToday.toLocaleString()} played · `
-      : '';
-  const statsLine = `${playedPrefix}par ${data.par}`;
+  const parts: string[] = [`${data.puzzle.W}×${data.puzzle.H} · par ${data.par}`];
+  if (data.user.loggedIn && data.user.streak.current > 0 && !res) {
+    parts.push(`🔥 ${data.user.streak.current}d streak`);
+  }
+  if (data.user.loggedIn && (data.user.stats?.totalStars ?? 0) > 0) {
+    parts.push(`${data.user.stats!.totalStars}★`);
+  }
+  if (data.community.playersToday >= 10) {
+    parts.push(`${data.community.playersToday.toLocaleString()} played`);
+  }
+  const statsLine = parts.join(' · ');
+  const attribution = data.subredditName ? `r/${data.subredditName}` : 'Daily Origami';
 
   root.innerHTML = `
     <main class="preview-card">
@@ -107,7 +114,7 @@ function renderCard(root: HTMLElement, data: FoldInitData): void {
             <line x1="14" y1="2" x2="14" y2="9" stroke="currentColor" stroke-width="1.2"/>
           </g>
         </svg>
-        <span class="meta-pill">#${data.puzzleNumber} · ${escapeHtml(shortDate)}</span>
+        <span class="meta-pill">#${data.puzzleNumber} · ${escapeHtml(shortDate)} · ${escapeHtml(attribution)}</span>
         ${data.isArchive ? '<span class="archive-badge">Archive</span>' : ''}
       </div>
 
