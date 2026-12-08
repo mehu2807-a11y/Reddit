@@ -221,6 +221,21 @@ p {
   text-align: left;
 }
 
+.share-note-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+}
+
+.share-note-input::placeholder {
+  color: var(--text-2);
+}
+
 .subreddit-prompt {
   display: inline-flex;
   align-items: center;

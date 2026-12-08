@@ -176,21 +176,24 @@ test.describe('Fold Daily E2E Suite', () => {
     await expect(page.getByRole('region', { name: 'Share your result' })).toBeVisible();
     await expect(page.locator('.share-preview')).toContainText('Fold #1 · 2 folds (par 2) · ★★★');
     await page.getByRole('button', { name: 'Cancel' }).click();
-    let harnessState = (await (await request.get('/__harness/state')).json()) as {
-      state: { comments: unknown[]; flairText: string | null };
+    const harnessState = (await (await request.get('/__harness/state')).json()) as {
+      state: { comments: { text: string }[]; flairText: string | null };
     };
     expect(harnessState.state.comments).toHaveLength(0);
 
     await page.getByRole('button', { name: 'Share result' }).click();
+    await page.getByLabel('Optional thread note').fill('Nice puzzle!');
+    await expect(page.locator('.share-preview')).toContainText('"Nice puzzle!"');
     await page.getByRole('button', { name: 'Post reply' }).click();
     await expect(page.getByText('Posted.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'View comment' })).toBeVisible();
     await page.getByRole('button', { name: 'Done' }).click();
 
-    harnessState = (await (await request.get('/__harness/state')).json()) as {
-      state: { comments: unknown[]; flairText: string | null };
+    const postedState = (await (await request.get('/__harness/state')).json()) as {
+      state: { comments: { text: string }[]; flairText: string | null };
     };
-    expect(harnessState.state.comments).toHaveLength(1);
+    expect(postedState.state.comments).toHaveLength(1);
+    expect(postedState.state.comments[0]?.text).toContain('"Nice puzzle!"');
 
     // Leaderboard tabs
     await page.getByRole('button', { name: 'Leaderboard' }).click();
@@ -278,10 +281,10 @@ test.describe('Fold Daily E2E Suite', () => {
     await flairCheckbox.check();
     await page.getByRole('button', { name: 'Done' }).click();
 
-    harnessState = (await (await request.get('/__harness/state')).json()) as {
+    const flairState = (await (await request.get('/__harness/state')).json()) as {
       state: { comments: unknown[]; flairText: string | null };
     };
-    expect(harnessState.state.flairText).toContain('Fold · Crease');
+    expect(flairState.state.flairText).toContain('Fold · Crease');
 
     await page.reload();
     await page.getByRole('button', { name: 'Settings' }).click();

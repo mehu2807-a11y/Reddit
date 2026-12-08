@@ -138,6 +138,7 @@ function Game(): React.JSX.Element {
   const [leaderboardLoading, setLeaderboardLoading] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [sharePosting, setSharePosting] = useState(false);
+  const [shareNote, setShareNote] = useState('');
   const [sharePermalink, setSharePermalink] = useState<string | null>(null);
   const [shareError, setShareError] = useState<string | null>(null);
   const [confirmAction, setConfirmAction] = useState<'reset' | 'giveUp' | null>(null);
@@ -823,7 +824,7 @@ function Game(): React.JSX.Element {
     try {
       const data = await api<{ text: string; permalink: string }>('/api/share', {
         method: 'POST',
-        body: '{}',
+        body: JSON.stringify(shareNote.trim().length > 0 ? { note: shareNote } : {}),
       });
       setSharePermalink(data.permalink);
     } catch (error) {
@@ -831,7 +832,7 @@ function Game(): React.JSX.Element {
     } finally {
       setSharePosting(false);
     }
-  }, []);
+  }, [shareNote]);
 
   const handlePracticeAgain = useCallback(() => {
     if (!init) return;
@@ -916,6 +917,7 @@ function Game(): React.JSX.Element {
         folds: activeResult.folds,
         streak: streakCount,
         gaveUp: activeResult.gaveUp,
+        note: shareNote,
       })
     : '';
 
@@ -1003,6 +1005,8 @@ function Game(): React.JSX.Element {
           reducedMotion={settings.reducedMotion}
           showConfetti={showConfetti}
           shareText={shareText}
+          shareNote={shareNote}
+          onShareNoteChange={setShareNote}
           username={init.user.username ?? 'player'}
           sharePosting={sharePosting}
           sharePermalink={sharePermalink}

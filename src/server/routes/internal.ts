@@ -65,7 +65,7 @@ export async function createDailyPost(context: InternalContext): Promise<{
   try {
     const comment = await context.reddit.submitComment({
       id: post.id,
-      text: 'Share your result as a reply to this comment. Keep it spoiler-free.',
+      text: "How many folds did today's sheet take? Reply with your score card or compare lines (no spoilers!).",
       runAs: 'APP',
     });
     if (comment?.id) {

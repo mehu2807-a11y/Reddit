@@ -119,6 +119,10 @@ const unlimitedSubmitSchema = z.object({
   folds: z.array(foldSchema).max(64),
 });
 
+const shareSchema = z.object({
+  note: z.string().max(120).optional(),
+});
+
 const settingsSchema = z.object({
   sound: z.boolean().optional(),
   reducedMotion: z.boolean().optional(),
@@ -923,6 +927,9 @@ export async function shareHandler(
     const result = await context.store.getResult(n, context.userId);
     if (!result) return err('BAD_INPUT', 'No result to share');
 
+    const parsedBody = shareSchema.safeParse(context.body ?? {});
+    const note = parsedBody.success ? parsedBody.data.note : undefined;
+
     const user = await context.store.getUser(context.userId);
     const text = buildFoldShare({
       puzzleNumber: n,
@@ -930,6 +937,7 @@ export async function shareHandler(
       folds: result.folds,
       streak: user?.curStreak ?? 0,
       gaveUp: result.gaveUp,
+      note,
     });
 
     const alreadyShared = await context.store.hasShared(n, context.userId);

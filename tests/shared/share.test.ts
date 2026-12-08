@@ -22,5 +22,14 @@ describe('Fold share text', () => {
     expect(text).not.toMatch(/\b\d+\s*[,;:]\s*\d+\b/);
     expect(text).not.toMatch(/\b(left|right|top|bottom|row|col|over|under)\b/i);
     expect(text).not.toContain('solution');
+
+    const withNote = buildFoldShare({
+      puzzleNumber: 1,
+      folds: 2,
+      par: 2,
+      streak: 1,
+      note: '  Fun   switch!  ',
+    });
+    expect(withNote).toContain('"Fun switch!"');
   });
 });

@@ -108,6 +108,7 @@ export interface FoldShareResult {
   readonly folds: number | null;
   readonly streak: number;
   readonly gaveUp?: boolean;
+  readonly note?: string;
 }
 
 export interface UserSettings {

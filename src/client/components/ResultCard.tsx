@@ -23,6 +23,8 @@ interface ResultCardProps {
   readonly reducedMotion: boolean;
   readonly showConfetti: boolean;
   readonly shareText: string;
+  readonly shareNote: string;
+  readonly onShareNoteChange: (note: string) => void;
   readonly username: string;
   readonly sharePosting: boolean;
   readonly sharePermalink: string | null;
@@ -54,6 +56,8 @@ export function ResultCard({
   reducedMotion,
   showConfetti,
   shareText,
+  shareNote,
+  onShareNoteChange,
   username,
   sharePosting,
   sharePermalink,
@@ -170,8 +174,9 @@ export function ResultCard({
 
           {rank !== null && totalPlayers > 0 && (
             <p className="result-rank-line">
-              #{rank.toLocaleString()} of {totalPlayers.toLocaleString()}
-              {pctRank !== null ? ` · top ${pctRank}%` : ''}
+              {totalPlayers === 1
+                ? 'First solve today · #1'
+                : `#${rank.toLocaleString()} of ${totalPlayers.toLocaleString()}${pctRank !== null ? ` · top ${pctRank}%` : ''}`}
             </p>
           )}
 
@@ -224,6 +229,16 @@ export function ResultCard({
             </div>
           ) : (
             <>
+              <input
+                type="text"
+                className="share-note-input"
+                maxLength={120}
+                value={shareNote}
+                onChange={(e) => onShareNoteChange(e.target.value)}
+                placeholder="Add a spoiler-free thought for the thread (optional)"
+                aria-label="Optional thread note"
+                disabled={sharePosting}
+              />
               <p className="modal-muted">
                 Reply from u/{username} under today&apos;s thread.
               </p>
