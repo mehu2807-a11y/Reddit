@@ -4,8 +4,6 @@ import { origamiTitleForSheet } from '../shared/scoring';
 import type { FoldInitData, PaperGrid } from '../shared/types';
 import './preview.css';
 
-const PALETTE = ['#C9422B', '#137A6E', '#DF9A14', '#22346E'];
-
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -17,60 +15,15 @@ function escapeHtml(value: string): string {
 function renderGridSvg(grid: PaperGrid, prefix: string): string {
   const rows = grid.length;
   const cols = grid[0]?.length ?? 1;
-  const maxDim = Math.max(rows, cols);
-  const cell = Math.floor((80 - (maxDim - 1) * 3) / maxDim);
-  const totalW = cols * cell + (cols - 1) * 3;
-  const totalH = rows * cell + (rows - 1) * 3;
-  const ox = Math.floor((84 - totalW) / 2);
-  const oy = Math.floor((84 - totalH) / 2);
-
-  const rects: string[] = [];
+  const cells: string[] = [];
   for (let y = 0; y < rows; y += 1) {
     for (let x = 0; x < cols; x += 1) {
       const color = grid[y][x] ?? 0;
-      const fill = PALETTE[color] ?? PALETTE[0];
-      const rx = ox + x * (cell + 3);
-      const ry = oy + y * (cell + 3);
-      const cx = rx + cell / 2;
-      const cy = ry + cell / 2;
-      rects.push(
-        `<rect x="${rx}" y="${ry}" width="${cell}" height="${cell}" rx="1.5" fill="${fill}" stroke="rgba(27,25,23,0.28)" stroke-width="1"/>`,
-      );
-      if (color === 0) {
-        // Sanganeri Sindoor paisley/teardrop
-        const r = cell * 0.23;
-        rects.push(
-          `<path d="M${cx} ${cy - r} C${cx + r * 1.1} ${cy - r * 0.2}, ${cx + r} ${cy + r}, ${cx} ${cy + r} C${cx - r * 0.9} ${cy + r * 0.8}, ${cx - r * 0.5} ${cy}, ${cx} ${cy - r} Z" fill="#FFF3E0" fill-opacity="0.9"/>`,
-        );
-        rects.push(`<circle cx="${cx}" cy="${cy + r * 0.2}" r="${Math.max(1.2, cell * 0.08)}" fill="#F5B82E"/>`);
-      } else if (color === 1) {
-        // Bagru Peacock trellis diamond
-        const d = cell * 0.34;
-        rects.push(
-          `<polygon points="${cx},${cy - d} ${cx + d},${cy} ${cx},${cy + d} ${cx - d},${cy}" fill="none" stroke="#F7F1DC" stroke-width="1.4" stroke-opacity="0.9"/>`,
-        );
-        rects.push(`<circle cx="${cx}" cy="${cy}" r="${Math.max(1.3, cell * 0.09)}" fill="#E8A91E"/>`);
-      } else if (color === 2) {
-        // Haldi Bandhani tie-dye cluster
-        const off = cell * 0.22;
-        rects.push(`<circle cx="${cx}" cy="${cy}" r="${Math.max(1.8, cell * 0.12)}" fill="#FFF8DC" stroke="#924600" stroke-width="0.7"/>`);
-        rects.push(`<circle cx="${cx - off}" cy="${cy - off}" r="${Math.max(1.1, cell * 0.08)}" fill="#FFF8DC"/>`);
-        rects.push(`<circle cx="${cx + off}" cy="${cy - off}" r="${Math.max(1.1, cell * 0.08)}" fill="#FFF8DC"/>`);
-        rects.push(`<circle cx="${cx - off}" cy="${cy + off}" r="${Math.max(1.1, cell * 0.08)}" fill="#FFF8DC"/>`);
-        rects.push(`<circle cx="${cx + off}" cy="${cy + off}" r="${Math.max(1.1, cell * 0.08)}" fill="#FFF8DC"/>`);
-      } else if (color === 3) {
-        // Kutch Ajrakh 8-point star
-        const outer = cell * 0.34;
-        const inner = cell * 0.16;
-        rects.push(
-          `<polygon points="${cx},${cy - outer} ${cx + inner},${cy - inner} ${cx + outer},${cy} ${cx + inner},${cy + inner} ${cx},${cy + outer} ${cx - inner},${cy + inner} ${cx - outer},${cy} ${cx - inner},${cy - inner}" fill="#EEF3FF" fill-opacity="0.9"/>`,
-        );
-        rects.push(`<circle cx="${cx}" cy="${cy}" r="${Math.max(1.3, cell * 0.09)}" fill="#E36647"/>`);
-      }
+      const idx = color >= 0 && color <= 3 ? color : 0;
+      cells.push(`<span class="mini-cloth-cell tile-${idx}" aria-hidden="true"></span>`);
     }
   }
-
-  return `<svg class="mini-svg" viewBox="0 0 84 84" role="img" aria-label="${escapeHtml(prefix)}">${rects.join('')}</svg>`;
+  return `<div class="mini-cloth-grid" role="img" aria-label="${escapeHtml(prefix)}" style="grid-template-columns:repeat(${cols},minmax(0,1fr));grid-template-rows:repeat(${rows},minmax(0,1fr));aspect-ratio:${cols}/${rows}">${cells.join('')}</div>`;
 }
 
 function renderLoading(root: HTMLElement): void {

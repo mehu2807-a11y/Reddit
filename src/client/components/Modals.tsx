@@ -47,7 +47,7 @@ export function HelpModal({
         <div className="legend-row" role="group" aria-label="Cloth prints and patterns">
           <div className="legend-item">
             <div className="legend-swatch"><PaperCell color={0} compact highContrast={highContrast} /></div>
-            <span>Sindoor paisley</span>
+            <span>Sindoor floral</span>
           </div>
           <div className="legend-item">
             <div className="legend-swatch"><PaperCell color={1} compact highContrast={highContrast} /></div>

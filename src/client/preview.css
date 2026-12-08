@@ -220,10 +220,44 @@ body {
   padding-left: 12px;
 }
 
-.mini-svg {
-  display: block;
+.mini-cloth-grid {
+  display: grid;
+  gap: 3px;
   width: 82px;
-  height: 82px;
+  max-height: 82px;
+}
+
+.mini-cloth-cell {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 2px;
+  border: 1px solid rgba(27, 25, 23, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 236, 0.38),
+    inset 0 -1px 0 rgba(27, 25, 23, 0.24);
+  background-size: cover;
+  background-position: center;
+}
+
+.mini-cloth-cell.tile-0 {
+  background-color: #c9422b;
+  background-image: url('/textures/tile-0.webp');
+}
+
+.mini-cloth-cell.tile-1 {
+  background-color: #137a6e;
+  background-image: url('/textures/tile-1.webp');
+}
+
+.mini-cloth-cell.tile-2 {
+  background-color: #df9a14;
+  background-image: url('/textures/tile-2.webp');
+}
+
+.mini-cloth-cell.tile-3 {
+  background-color: #22346e;
+  background-image: url('/textures/tile-3.webp');
 }
 
 .arrow-svg {
